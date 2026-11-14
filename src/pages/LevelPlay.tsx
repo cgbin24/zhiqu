@@ -10,6 +10,7 @@ import { agentPreamble } from '@/data/agent-runtime';
 import { isTeamRuntime, teamPreamble } from '@/judge/team-preamble';
 import { CodeEditor } from '@/components/CodeEditor';
 import { TerminalSim } from '@/components/TerminalSim';
+import { ArkPreview } from '@/components/ArkPreview';
 import { Markdown } from '@/components/Markdown';
 import { DiffView } from '@/components/DiffView';
 import { Stars } from '@/components/Stars';
@@ -548,7 +549,13 @@ export function LevelPlay() {
             )}
           </div>
 
-          {level.lang !== 'collab' && level.lang !== 'git' && level.lang !== 'kb' && level.lang !== 'cron' && (
+          {level.lang === 'harmony' && (
+            <div className="mt-3">
+              <ArkPreview source={code} runtime={level.runtime ?? '{}'} />
+            </div>
+          )}
+
+          {level.lang !== 'collab' && level.lang !== 'git' && level.lang !== 'kb' && level.lang !== 'cron' && level.lang !== 'harmony' && (
             <details className="mt-3 rounded-xl border border-night-700 bg-night-900" open>
               <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-slate-400">
                 标准输入 stdin（点「运行」时喂给程序）

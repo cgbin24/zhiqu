@@ -487,7 +487,7 @@ const ENUM_TABLE: Record<string, Record<string, string>> = {
   BarState: { Off: 'off', Auto: 'auto', On: 'on' },
 };
 
-interface RNode {
+export interface RNode {
   type: string;
   props?: Record<string, unknown>;
   attrs: [string, unknown][];
@@ -1006,7 +1006,8 @@ class ArkSim {
     }
   }
 
-  run(script: ArkInteraction[]): ArkResult {
+  /** 初始化入口页（会话/判题共用） */
+  initEntry() {
     const cfg = this.cfg;
     const entryPath = cfg.entry ?? Object.keys(cfg.pages ?? {})[0] ?? 'pages/Index';
     const entryStruct = (cfg.pages ?? {})[entryPath] ?? 'Index';
@@ -1014,44 +1015,65 @@ class ArkSim {
     inst.pagePath = entryPath;
     this.pageStack.push(inst);
     this.fire(inst, 'onPageShow');
+  }
+
+  /** 栈顶实例 */
+  top(): Inst { return this.pageStack[this.pageStack.length - 1]!; }
+
+  /** 收集可交互节点（tap/input 分开） */
+  collectInteractive(): { taps: RNode[]; inputs: RNode[] } {
+    const tree = this.renderStruct(this.top(), false);
+    const taps: RNode[] = [];
+    const inputs: RNode[] = [];
+    const walk = (n: RNode) => { if (n.onTap) taps.push(n); if (n.onInput) inputs.push(n); n.children.forEach(walk); };
+    walk(tree);
+    return { taps, inputs };
+  }
+
+  /** 点击（按文本包含或序号）+ 交互后重渲染（计入 renderCounts） */
+  tap(target0: string | number): boolean {
+    const { taps } = this.collectInteractive();
+    const target = typeof target0 === 'number' ? taps[target0] : taps.find((b) => (textOf(b) ?? '').includes(target0));
+    if (!target) throw new Error(`交互失败：找不到可点击节点「${target0}」（当前可点击：${taps.map(textOf).map((x) => `"${x}"`).join('、') || '无'}）`);
+    target.onTap!();
+    this.renderStruct(this.top(), true);
+    return true;
+  }
+
+  /** 输入（value 可为 string/boolean，按输入框序号）+ 交互后重渲染 */
+  input(value: string | boolean, idx = 0): boolean {
+    const { inputs } = this.collectInteractive();
+    const target = inputs[idx];
+    if (!target) throw new Error(`交互失败：找不到输入框 #${idx}（共 ${inputs.length} 个输入框）`);
+    target.onInput!(value as string);
+    this.renderStruct(this.top(), true);
+    return true;
+  }
+
+  /** 交互脚本逐步执行（判题用） */
+  applyScript(script: ArkInteraction[]) {
     for (const step of script) {
-      const cur = this.pageStack[this.pageStack.length - 1]!;
+      const cur = this.top();
       if (step.set) {
         const [k, v] = step.set;
         this.setField(cur, k, typeof v === 'string' ? v : JSON.parse(JSON.stringify(v)));
         this.renderStruct(cur, true); // 状态变更 → 触发重渲染（计入 renderCounts）
         continue;
       }
-      if (step.tap !== undefined) {
-        const tree = this.renderStruct(cur, false);
-        const btns: RNode[] = [];
-        const walk = (n: RNode) => { if (n.onTap) btns.push(n); n.children.forEach(walk); };
-        walk(tree);
-        let target: RNode | undefined;
-        if (typeof step.tap === 'number') target = btns[step.tap];
-        else target = btns.find((b) => (textOf(b) ?? '').includes(String(step.tap)));
-        if (!target) throw new Error(`交互失败：找不到可点击节点「${step.tap}」（当前可点击：${btns.map(textOf).map((x) => `"${x}"`).join('、') || '无'}）`);
-        target.onTap!();
-        this.renderStruct(this.pageStack[this.pageStack.length - 1]!, true); // 状态变更 → 重渲染
-        continue;
-      }
+      if (step.tap !== undefined) { this.tap(step.tap); continue; }
       if (step.input !== undefined) {
-        const tree = this.renderStruct(cur, false);
-        const inputs: RNode[] = [];
-        const walk = (n: RNode) => { if (n.onInput) inputs.push(n); n.children.forEach(walk); };
-        walk(tree);
         const [value, idxRaw] = Array.isArray(step.input) ? step.input : [step.input, 0];
-        const idx = typeof idxRaw === 'number' ? idxRaw : 0;
-        const target = inputs[idx];
-        if (!target) throw new Error(`交互失败：找不到输入框 #${idx}（共 ${inputs.length} 个输入框）`);
-        target.onInput!(value as string);
-        this.renderStruct(this.pageStack[this.pageStack.length - 1], true);
+        this.input(value as string | boolean, typeof idxRaw === 'number' ? idxRaw : 0);
         continue;
       }
       if (step.back) { this.router.back(); continue; }
     }
-    const top = this.pageStack[this.pageStack.length - 1]!;
-    const tree = this.renderStruct(top, false);
+  }
+
+  /** 规范化渲染树 dump（含 #renders/#timers/#prefs 审计行） */
+  dumpText(): string {
+    const cfg = this.cfg;
+    const tree = this.renderStruct(this.top(), false);
     const lines: string[] = [];
     const walkDump = (n: RNode, depth: number) => {
       const text = n.type === '__root__' ? undefined : textOf(n);
@@ -1069,9 +1091,44 @@ class ArkSim {
     lines.push(`#renders ${counts}`);
     if (cfg.trackTimers) lines.push(`#timers active=${this.timerIds.size}`);
     lines.push(`#prefs ${JSON.stringify(this.prefs)}`);
-    const pages = Object.entries(cfg.pages ?? {}).map(([p, s]) => `${p}→${s}`);
-    return { ok: true, logs: this.logs, dump: lines.join('\n'), renderCounts: this.renderCounts, storage: this.prefs, pages, error: undefined };
+    return lines.join('\n');
   }
+
+  run(script: ArkInteraction[]): ArkResult {
+    this.initEntry();
+    this.applyScript(script);
+    const cfg = this.cfg;
+    const dump = this.dumpText();
+    const pages = Object.entries(cfg.pages ?? {}).map(([p, s]) => `${p}→${s}`);
+    return { ok: true, logs: this.logs, dump, renderCounts: this.renderCounts, storage: this.prefs, pages, error: undefined };
+  }
+}
+
+/** 交互式会话：供可视化预览模拟器逐步驱动（构建 → 渲染 → tap/input → 重渲染） */
+export class ArkSession {
+  private sim: ArkSim | null = null;
+  readonly logs: string[] = [];
+  readonly renderCounts: Record<string, number> = {};
+  error?: string;
+
+  constructor(source: string, configJson: string) {
+    try {
+      this.sim = new ArkSim(source, JSON.parse(configJson || '{}'), this.logs, this.renderCounts);
+      this.sim.initEntry();
+    } catch (err) {
+      this.error = (err as Error).message;
+    }
+  }
+
+  get ok() { return !this.error; }
+  tree(): RNode { return this.sim ? this.sim.renderStruct(this.sim.top(), false) : { type: '__root__', attrs: [], children: [] }; }
+  /** 点击：按文本包含或按钮序号 */
+  tap(target: string | number): boolean { return this.sim ? this.sim.tap(target) : false; }
+  /** 输入：value 可为 string/boolean，idx 为输入框序号 */
+  input(value: string | boolean, idx = 0): boolean { return this.sim ? this.sim.input(value, idx) : false; }
+  getDump(): string { return this.sim ? this.sim.dumpText() : ''; }
+  getRenderCounts(): Record<string, number> { return this.renderCounts; }
+  getLogs(): string[] { return [...this.logs]; }
 }
 
 function textOf(n: RNode): string | undefined {
