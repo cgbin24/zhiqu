@@ -551,7 +551,7 @@ export function LevelPlay() {
 
           {level.lang === 'harmony' && (
             <div className="mt-3">
-              <ArkPreview source={code} runtime={level.runtime ?? '{}'} />
+              <ArkPreview source={code} runtime={level.runtime ?? '{}'} launcher />
             </div>
           )}
 

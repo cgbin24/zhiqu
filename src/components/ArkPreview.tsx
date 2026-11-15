@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { RotateCcw, Smartphone } from 'lucide-react';
+import { RotateCcw, Smartphone, X } from 'lucide-react';
 import { ArkSession, type RNode } from '@/judge/arkts-sim';
 
 /**
- * ArkUI 预览模拟器 —— 把关卡代码的 build() 渲染树画成真实可交互的手机界面。
+ * ArkUI 预览模拟器 —— 鸿蒙真机外观 + 悬浮窗模式。
  *
+ * 停靠模式：嵌在关卡页编辑器下方；点击独立启动按钮（📱）切换为悬浮窗，
+ * 拖拽标题栏可在页面内自由移动，✕ 返回停靠。
  * 数据流：编辑器代码 → ArkSession（解析 + 构建 + 入口页）→ 渲染树 → DOM 镜像；
- * 预览里的点击/输入直接驱动会话（tap/input → 状态变更 → 重渲染），所见即所得。
- * renderCounts 与判题共用同一语义 —— 调优关卡里能实时看到"谁重建了、谁保持沉默"。
+ * 预览里的点击/输入直接驱动会话状态管线，renderCounts 与判题共用同一语义。
  */
 
 /** 属性链 / 构造参数 → CSS */
@@ -68,17 +69,115 @@ function nodeText(n: RNode): string {
   return n.children.map((c) => nodeText(c)).filter(Boolean).join('');
 }
 
+/* ======================= 鸿蒙真机外观 ======================= */
+
+/** 实时时钟（状态栏显示，每 30s 刷新） */
+function useClock(): string {
+  const [t, setT] = useState('');
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      setT(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+    };
+    tick();
+    const timer = setInterval(tick, 15_000);
+    return () => clearInterval(timer);
+  }, []);
+  return t;
+}
+
+/** 状态栏右侧：信号 / Wi-Fi / 电量（内联 SVG，鸿蒙风格） */
+function StatusIcons() {
+  return (
+    <span className="flex items-center gap-1.5" aria-hidden="true">
+      {/* 信号 */}
+      <svg width="14" height="10" viewBox="0 0 14 10">
+        <rect x="0" y="6" width="2.4" height="4" rx="0.6" fill="currentColor" />
+        <rect x="3.6" y="4" width="2.4" height="6" rx="0.6" fill="currentColor" />
+        <rect x="7.2" y="2" width="2.4" height="8" rx="0.6" fill="currentColor" />
+        <rect x="10.8" y="0" width="2.4" height="10" rx="0.6" fill="currentColor" opacity="0.45" />
+      </svg>
+      {/* Wi-Fi */}
+      <svg width="13" height="10" viewBox="0 0 13 10">
+        <path d="M1 3.6 A8 8 0 0 1 12 3.6" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+        <path d="M3.2 5.8 A5 5 0 0 1 9.8 5.8" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+        <circle cx="6.5" cy="8.4" r="1.3" fill="currentColor" />
+      </svg>
+      {/* 电量 */}
+      <svg width="20" height="10" viewBox="0 0 20 10">
+        <rect x="0.5" y="0.5" width="16" height="9" rx="2.4" stroke="currentColor" fill="none" />
+        <rect x="2" y="2" width="11" height="6" rx="1.4" fill="currentColor" />
+        <rect x="17.2" y="3" width="1.8" height="4" rx="0.8" fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
+/** 手机框架：鸿蒙真机外观（挖孔前摄 / 状态栏 / 侧键 / 底部品牌条） */
+function PhoneFrame({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
+  const clock = useClock();
+  const screenH = compact ? 'h-[420px]' : 'h-[430px]';
+  return (
+    <div className="relative inline-block">
+      {/* 侧键（装饰） */}
+      <div className="absolute -right-[3px] top-[110px] h-14 w-[3px] rounded-r bg-gradient-to-b from-slate-400 to-slate-600" aria-hidden="true" />
+      <div className="absolute -left-[3px] top-[96px] h-9 w-[3px] rounded-l bg-gradient-to-b from-slate-400 to-slate-600" aria-hidden="true" />
+      <div className="absolute -left-[3px] top-[140px] h-9 w-[3px] rounded-l bg-gradient-to-b from-slate-400 to-slate-600" aria-hidden="true" />
+      {/* 机身 */}
+      <div
+        className={`relative ${compact ? 'w-[290px]' : 'w-[330px]'} rounded-[2.4rem] p-[10px]`}
+        style={{
+          background: 'linear-gradient(145deg,#3f4657,#181c27 40%,#2a3040 80%,#3f4657)',
+          boxShadow: '0 18px 50px rgba(2,6,23,0.65), inset 0 1px 1px rgba(255,255,255,0.25), inset 0 -1px 1px rgba(0,0,0,0.5)',
+        }}
+      >
+        {/* 屏幕 */}
+        <div className={`relative ${screenH} overflow-hidden rounded-[1.9rem] bg-[#050a17]`}>
+          {/* 挖孔前摄 */}
+          <div className="absolute left-1/2 top-2 z-30 h-[14px] w-[14px] -translate-x-1/2 rounded-full border border-black/60 bg-black shadow-[inset_0_0_3px_rgba(80,120,255,0.5)]" aria-hidden="true">
+            <div className="absolute left-1/2 top-1/2 h-[5px] w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#101828]" />
+          </div>
+          {/* 状态栏 */}
+          <div className="relative z-20 flex items-center justify-between bg-transparent px-5 pt-[9px] text-[10px] font-semibold text-slate-200">
+            <span className="font-mono">{clock}</span>
+            <StatusIcons />
+          </div>
+          {/* 应用内容 */}
+          <div className={`absolute inset-x-0 bottom-0 top-[30px] overflow-y-auto p-3 text-[13px] leading-relaxed`} style={{ color: '#e2e8f0' }}>
+            {children}
+          </div>
+          {/* HarmonyOS 品牌水印 */}
+          <div className="pointer-events-none absolute bottom-1.5 left-1/2 z-20 -translate-x-1/2 text-[8px] font-bold tracking-[0.25em] text-slate-600">
+            HarmonyOS · ARK PREVIEW
+          </div>
+        </div>
+        {/* 底部品牌条（下巴） */}
+        <div className="mt-1.5 text-center text-[7px] font-bold tracking-[0.3em] text-slate-500">
+          HARMONYOS DEVICE
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface ArkPreviewProps {
   source: string;
   runtime?: string;
+  /** 显示独立悬浮启动按钮（固定在视口右缘） */
+  launcher?: boolean;
 }
 
-export function ArkPreview({ source, runtime }: ArkPreviewProps) {
+export function ArkPreview({ source, runtime, launcher = false }: ArkPreviewProps) {
   const sessionRef = useRef<ArkSession | null>(null);
   const [, setTick] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showDump, setShowDump] = useState(false);
   const [showLogs, setShowLogs] = useState(false);
+  const [floating, setFloating] = useState(false);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [posInit, setPosInit] = useState(false);
+  const dragRef = useRef<{ sx: number; sy: number; ox: number; oy: number } | null>(null);
+  const floatRef = useRef<HTMLDivElement>(null);
 
   const build = useCallback(() => {
     sessionRef.current = new ArkSession(source, runtime ?? '{}');
@@ -91,6 +190,36 @@ export function ArkPreview({ source, runtime }: ArkPreviewProps) {
     const t = setTimeout(build, 600);
     return () => clearTimeout(t);
   }, [build]);
+
+  // 悬浮窗拖拽
+  const onDragStart = (e: React.PointerEvent) => {
+    const r = floatRef.current?.getBoundingClientRect();
+    if (!r) return;
+    dragRef.current = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top };
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+  };
+  const onDragMove = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const r = floatRef.current?.getBoundingClientRect();
+    const w = r?.width ?? 320;
+    const h = r?.height ?? 520;
+    const nx = Math.max(8, Math.min(window.innerWidth - w - 8, d.ox + (e.clientX - d.sx)));
+    const ny = Math.max(8, Math.min(window.innerHeight - h - 8, d.oy + (e.clientY - d.sy)));
+    setPos({ x: nx, y: ny });
+  };
+  const onDragEnd = () => { dragRef.current = null; };
+
+  const openFloating = () => {
+    if (!posInit) {
+      // 初始位置：视口右缘居中
+      const w = 320;
+      const h = 560;
+      setPos({ x: Math.max(8, window.innerWidth - w - 24), y: Math.max(8, Math.round((window.innerHeight - h) / 2)) });
+      setPosInit(true);
+    }
+    setFloating(true);
+  };
 
   const session = sessionRef.current;
   const tree = session?.ok ? session.tree() : null;
@@ -207,86 +336,157 @@ export function ArkPreview({ source, runtime }: ArkPreviewProps) {
     }
   };
 
-  const previewTree = tree ? renderNode(tree, { v: 0 }, { v: 0 }) : null;
+  const screen = <>{error ? (
+    <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-[11px] leading-relaxed text-red-300">
+      ⚠ 构建失败：{error}
+    </div>
+  ) : (
+    tree ? renderNode(tree, { v: 0 }, { v: 0 }) : <div className="text-xs italic text-slate-600">构建中…</div>
+  )}</>;
+
+  const countChips = counts.length > 0 ? (
+    <div className="flex flex-wrap gap-1.5">
+      {counts.map(([k, v]) => (
+        <span key={k} className="rounded-md border border-night-600 bg-night-850 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+          {k} <span className="font-bold text-sky-300">×{v}</span>
+        </span>
+      ))}
+    </div>
+  ) : (
+    <div className="text-[10px] italic text-slate-600">暂无渲染记录</div>
+  );
+
+  const toolButtons = (
+    <>
+      <button
+        onClick={() => { setShowDump(!showDump); if (showDump) setShowLogs(false); }}
+        className="rounded border border-night-600 px-2 py-0.5 text-[10px] text-slate-400 transition-colors hover:text-slate-200"
+      >
+        渲染树
+      </button>
+      <button
+        onClick={() => { setShowLogs(!showLogs); if (showLogs) setShowDump(false); }}
+        className="rounded border border-night-600 px-2 py-0.5 text-[10px] text-slate-400 transition-colors hover:text-slate-200"
+      >
+        日志{logs.length > 0 ? ` (${logs.length})` : ''}
+      </button>
+      <button
+        onClick={build}
+        className="flex items-center gap-1 rounded-md border border-[#0a59f7]/50 bg-[#0a59f7]/10 px-2 py-0.5 text-[10px] font-bold text-sky-300 transition-colors hover:bg-[#0a59f7]/20"
+      >
+        <RotateCcw size={11} /> 重新构建
+      </button>
+    </>
+  );
+
+  const sidePanel = (
+    <>
+      <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">⚙ renderCounts（与判题同语义）</div>
+      {countChips}
+      {showDump && (
+        <div className="mt-3">
+          <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">当前渲染树（判题比对口径）</div>
+          <pre className="max-h-52 overflow-auto rounded-lg bg-night-950 p-2 font-mono text-[10px] leading-relaxed text-slate-400">
+            {session?.getDump() ?? ''}
+          </pre>
+        </div>
+      )}
+      {showLogs && (
+        <div className="mt-3">
+          <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">日志（console / hilog / Toast）</div>
+          <pre className="max-h-52 overflow-auto rounded-lg bg-night-950 p-2 font-mono text-[10px] leading-relaxed text-emerald-300/90">
+            {logs.length > 0 ? logs.join('\n') : '（暂无日志）'}
+          </pre>
+        </div>
+      )}
+      <div className="mt-3 text-[10px] leading-relaxed text-slate-600">
+        💡 编辑代码后点「重新构建」；预览中的交互走真实状态管线，renderCounts 与提交判题完全一致。
+      </div>
+    </>
+  );
 
   return (
-    <div className="rounded-xl border border-night-700 bg-night-900/80 overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-night-700 bg-night-850">
-        <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
-          <Smartphone size={13} className="text-[#60a5fa]" /> ArkUI 预览模拟器
-        </span>
-        <span className="hidden text-[10px] text-slate-500 sm:inline">点击/输入实时驱动状态 —— 与判题共用同一引擎</span>
-        <div className="flex-1" />
-        <button
-          onClick={() => { setShowDump(!showDump); if (showDump) setShowLogs(false); }}
-          className="rounded border border-night-600 px-2 py-0.5 text-[10px] text-slate-400 transition-colors hover:text-slate-200"
+    <div className="relative">
+      {/* ===== 悬浮窗模式（fixed，可拖拽） ===== */}
+      {floating && (
+        <div
+          ref={floatRef}
+          className="fixed z-[90] rounded-2xl border border-[#0a59f7]/40 bg-night-900 shadow-[0_20px_60px_rgba(2,6,23,0.8)]"
+          style={{ left: pos.x, top: pos.y, width: 350 }}
         >
-          渲染树
-        </button>
-        <button
-          onClick={() => { setShowLogs(!showLogs); if (showLogs) setShowDump(false); }}
-          className="rounded border border-night-600 px-2 py-0.5 text-[10px] text-slate-400 transition-colors hover:text-slate-200"
-        >
-          日志{logs.length > 0 ? ` (${logs.length})` : ''}
-        </button>
-        <button
-          onClick={build}
-          className="flex items-center gap-1 rounded-md border border-[#0a59f7]/50 bg-[#0a59f7]/10 px-2 py-0.5 text-[10px] font-bold text-sky-300 transition-colors hover:bg-[#0a59f7]/20"
-        >
-          <RotateCcw size={11} /> 重新构建
-        </button>
-      </div>
-
-      <div className="flex flex-col lg:flex-row">
-        <div className="flex justify-center bg-gradient-to-b from-night-950 to-night-900 p-4 lg:w-[420px] lg:shrink-0">
-          <div className="w-full max-w-[360px] rounded-[1.6rem] border-[6px] border-night-600 bg-[#020617] overflow-hidden shadow-[0_0_30px_rgba(10,89,247,0.15)]">
-            <div className="flex items-center justify-between px-4 py-1 bg-night-950 text-[9px] text-slate-500">
-              <span>HarmonyOS</span>
-              <span className="font-mono">ARK PREVIEW</span>
+          {/* 拖拽标题栏 */}
+          <div
+            onPointerDown={onDragStart}
+            onPointerMove={onDragMove}
+            onPointerUp={onDragEnd}
+            className="flex cursor-grab touch-none items-center gap-2 rounded-t-2xl border-b border-night-700 bg-gradient-to-r from-[#0a1f4d] to-[#0c2a5c] px-3 py-2 active:cursor-grabbing"
+          >
+            <Smartphone size={13} className="text-[#60a5fa]" />
+            <span className="text-[11px] font-bold text-slate-200">ArkUI 预览 · 悬浮窗</span>
+            <span className="text-[9px] text-slate-500">拖拽移动</span>
+            <div className="flex-1" />
+            <button
+              onClick={() => setFloating(false)}
+              className="flex h-5 w-5 items-center justify-center rounded-full bg-night-700 text-slate-400 transition-colors hover:bg-red-500/30 hover:text-red-300"
+              aria-label="关闭悬浮窗"
+            >
+              <X size={11} />
+            </button>
+          </div>
+          <div className="flex justify-center bg-night-950 py-3">
+            <PhoneFrame compact>{screen}</PhoneFrame>
+          </div>
+          <div className="border-t border-night-700 px-3 py-2">
+            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+              {toolButtons}
+              <div className="flex-1" />
+              {countChips}
             </div>
-            <div className="h-[400px] overflow-y-auto p-3 text-[13px] leading-relaxed" style={{ color: '#e2e8f0' }}>
-              {error ? (
-                <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-[11px] leading-relaxed text-red-300">
-                  ⚠ 构建失败：{error}
-                </div>
-              ) : (
-                previewTree ?? <div className="text-xs italic text-slate-600">构建中…</div>
-              )}
-            </div>
+            {(showDump || showLogs) && (
+              <pre className={`max-h-32 overflow-auto rounded-lg bg-night-950 p-2 font-mono text-[10px] leading-relaxed ${showDump ? 'text-slate-400' : 'text-emerald-300/90'}`}>
+                {showDump ? (session?.getDump() ?? '') : (logs.length > 0 ? logs.join('\n') : '（暂无日志）')}
+              </pre>
+            )}
           </div>
         </div>
+      )}
 
-        <div className="flex-1 border-t border-night-700 p-3 bg-night-900/60 lg:border-t-0 lg:border-l">
-          <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">⚙ renderCounts（与判题同语义）</div>
-          {counts.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {counts.map(([k, v]) => (
-                <span key={k} className="rounded-md border border-night-600 bg-night-850 px-2 py-0.5 font-mono text-[10px] text-slate-300">
-                  {k} <span className="font-bold text-sky-300">×{v}</span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <div className="text-[10px] italic text-slate-600">暂无渲染记录</div>
-          )}
-          {showDump && (
-            <div className="mt-3">
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">当前渲染树（判题比对口径）</div>
-              <pre className="max-h-52 overflow-auto rounded-lg bg-night-950 p-2 font-mono text-[10px] leading-relaxed text-slate-400">
-                {session?.getDump() ?? ''}
-              </pre>
-            </div>
-          )}
-          {showLogs && (
-            <div className="mt-3">
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">日志（console / hilog / Toast）</div>
-              <pre className="max-h-52 overflow-auto rounded-lg bg-night-950 p-2 font-mono text-[10px] leading-relaxed text-emerald-300/90">
-                {logs.length > 0 ? logs.join('\n') : '（暂无日志）'}
-              </pre>
-            </div>
-          )}
-          <div className="mt-3 text-[10px] leading-relaxed text-slate-600">
-            💡 编辑代码后点「重新构建」；预览中的交互走真实状态管线，renderCounts 与提交判题完全一致。
+      {/* ===== 独立启动按钮（视口右缘固定） ===== */}
+      {launcher && !floating && (
+        <button
+          onClick={openFloating}
+          className="fixed right-4 top-1/2 z-[70] flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-2xl border border-[#0a59f7]/50 bg-night-900/90 px-2.5 py-3 text-[10px] font-bold text-sky-300 shadow-[0_4px_20px_rgba(10,89,247,0.3)] backdrop-blur transition-all hover:scale-105 hover:border-[#0a59f7] hover:text-sky-200"
+          title="打开悬浮窗预览（可拖拽到页面任意位置）"
+        >
+          <Smartphone size={18} />
+          <span>悬浮</span>
+          <span className="text-[8px] font-normal text-slate-500">预览</span>
+        </button>
+      )}
+
+      {/* ===== 停靠面板 ===== */}
+      <div className={`rounded-xl border bg-night-900/80 transition-opacity ${floating ? 'border-night-700/50 opacity-50' : 'border-night-700'} overflow-hidden`}>
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-night-700 bg-night-850">
+          <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
+            <Smartphone size={13} className="text-[#60a5fa]" /> ArkUI 预览模拟器
+          </span>
+          <span className="hidden text-[10px] text-slate-500 sm:inline">点击/输入实时驱动状态 —— 与判题共用同一引擎</span>
+          <div className="flex-1" />
+          <button
+            onClick={openFloating}
+            className="rounded border border-[#0a59f7]/50 px-2 py-0.5 text-[10px] font-bold text-sky-300 transition-colors hover:bg-[#0a59f7]/10"
+          >
+            📱 悬浮窗
+          </button>
+          {toolButtons}
+        </div>
+
+        <div className="flex flex-col lg:flex-row">
+          <div className="flex justify-center bg-gradient-to-b from-night-950 to-night-900 p-4 lg:w-[400px] lg:shrink-0">
+            <PhoneFrame>{screen}</PhoneFrame>
+          </div>
+          <div className="flex-1 border-t border-night-700 p-3 bg-night-900/60 lg:border-t-0 lg:border-l">
+            {sidePanel}
           </div>
         </div>
       </div>
