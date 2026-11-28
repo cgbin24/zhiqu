@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Loader2, Play, Trash2 } from 'lucide-react';
 import { CodeEditor } from '@/components/CodeEditor';
 import { TerminalSim } from '@/components/TerminalSim';
+import { ArkPreview } from '@/components/ArkPreview';
 import { LANGUAGES, LANG_MAP } from '@/data/languages/registry';
 import { TERMINAL_SCENARIOS } from '@/data/linux/playground';
 import { executeCode } from '@/judge/judge';
@@ -169,6 +170,13 @@ export function Playground() {
             </div>
           )}
         </div>
+        </div>
+      )}
+
+      {/* ArkTS：接入鸿蒙真机外观预览模拟器（与关卡页同一引擎，随代码实时重建） */}
+      {langId === 'arkts' && !linuxMode && (
+        <div className="mt-4">
+          <ArkPreview source={code} runtime="{}" launcher />
         </div>
       )}
     </div>
