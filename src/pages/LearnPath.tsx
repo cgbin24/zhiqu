@@ -90,7 +90,7 @@ export function LearnPath() {
               </header>
               <div className="relative p-4">
                 <ChapterPath ids={lv.map((l) => l.id)} completedIds={completedIds} />
-                <div className="relative z-10 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="relative z-10 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                   {lv.map((level, i) => (
                     <LevelNode
                       key={level.id}
@@ -215,7 +215,7 @@ function LevelNode({
       transition={{ delay: index * 0.03 }}
       onClick={onClick}
       disabled={locked}
-      className={`group flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all ${
+      className={`group flex min-w-0 items-center gap-3 rounded-xl border p-2.5 text-left transition-all ${
         locked
           ? 'cursor-not-allowed border-night-800 bg-night-850/50 opacity-60'
           : completed

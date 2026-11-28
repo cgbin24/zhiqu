@@ -24,7 +24,7 @@ export function Toasts() {
   }, []);
 
   return (
-    <div className="pointer-events-none fixed right-4 top-16 z-[90] flex w-80 flex-col gap-2">
+    <div className="pointer-events-none fixed right-4 top-16 z-[90] flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2">
       <AnimatePresence>
         {items.map((item) => (
           <ToastCard key={item.id} item={item} />

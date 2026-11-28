@@ -189,13 +189,18 @@ export function Layout() {
         </div>
       </main>
 
-      {/* 页面底部：每日一语 + 真实在线人数（30s 心跳，服务不可达时优雅隐藏） */}
+      {/* 页面底部：每日一语 + 真实在线人数（30s 心跳，服务不可达时优雅隐藏）
+          - pb-24：给移动端悬浮毛玻璃导航（胶囊顶端距底约 72px）留足净空，文本不再被遮挡
+          - pr-16：右下角同有「返回顶部」悬浮按钮（right-4 + 44px 宽），预留右侧空间避免压住文字
+          - 语录弹性换行不截断（basis 200px，放不下时在线徽章自动落到下一行），
+            最长 41 字 + 出处也能完整显示；桌面端宽度充足，一行内放得下，视觉不变 */}
       <footer className="border-t border-night-700/50 bg-night-950/70">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-1 px-4 pb-14 pt-2.5 text-xs text-slate-500 md:pb-2.5">
-          <span className="min-w-0 flex-1 truncate" title={quote.t}>
-            <span className="mr-1.5 font-bold text-quest-400/80">💬 每日一语</span>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-1 px-4 pr-16 pb-24 pt-2.5 text-xs text-slate-500 md:px-4 md:pr-4 md:pb-2.5">
+          <span className="min-w-0 flex-[1_1_200px]" title={quote.t}>
+            <span className="mr-1.5 whitespace-nowrap font-bold text-quest-400/80">💬 每日一语</span>
             {quote.t}
-            <span className="ml-1.5 text-slate-600">—— {quote.a}</span>
+            {/* inline-block + nowrap：破折号与作者作为整体单元换行，不再出现"—— 孔"在上行、"子"孤字换行的拆行 */}
+            <span className="ml-1.5 inline-block whitespace-nowrap text-slate-600">—— {quote.a}</span>
           </span>
           {online !== null && (
             <span className="shrink-0 font-semibold text-emerald-400" title="基于 30s 心跳的真实在线统计">
@@ -205,8 +210,9 @@ export function Layout() {
         </div>
       </footer>
 
-      {/* 移动端悬浮毛玻璃导航（横条滑块指示器） */}
-      <nav className="fixed inset-x-0 bottom-3 z-40 md:hidden">
+      {/* 移动端悬浮毛玻璃导航（横条滑块指示器）
+          bottom 取 12px 与安全区较大值：全面屏手势条/异形屏下不被系统区域遮挡 */}
+      <nav className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 md:hidden">
         <div className="mx-auto flex w-[min(94vw,430px)] items-center justify-around rounded-[22px] border border-night-600/50 bg-night-900/55 p-1.5 shadow-[0_8px_32px_rgba(7,11,20,0.45)] backdrop-blur-xl">
           {NAV.map(({ to, label, icon: Icon }) => {
             const active = isNavActive(location.pathname, to);

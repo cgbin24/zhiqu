@@ -91,7 +91,7 @@ export function TermCategoryPage() {
             {sub}
             <span className="text-xs font-normal text-slate-500">{terms.length}</span>
           </h2>
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {terms.map((t, i) => (
               <motion.div key={t.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
                 <Link
@@ -174,9 +174,10 @@ export function TermDetailPage() {
           <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${def.gradient} text-2xl`}>
             {def.icon}
           </span>
-          <div>
-            <h1 className="text-2xl font-black text-slate-100">{term.name}</h1>
-            <p className="text-sm text-slate-500">{term.en}</p>
+          {/* min-w-0：标题含 IaaS/PaaS 等无空格缩写串时允许块收缩换行，不撑破 flex 行 */}
+          <div className="min-w-0">
+            <h1 className="text-2xl font-black text-slate-100 [overflow-wrap:anywhere]">{term.name}</h1>
+            <p className="text-sm text-slate-500 [overflow-wrap:anywhere]">{term.en}</p>
             {term.phonetic && (
               <div className="mt-1 flex items-center gap-2">
                 <span className="font-mono text-xs text-sky-400">/{term.phonetic}/</span>
@@ -236,8 +237,8 @@ export function TermDetailPage() {
                   to={`/terms/${r.cat}/${r.id}`}
                   className="flex items-start gap-3 rounded-xl border border-night-700 bg-night-850 p-3 transition-colors hover:border-quest-500/50"
                 >
-                  <span className="shrink-0 font-bold text-quest-400">{r.name}</span>
-                  <span className="flex-1 text-xs text-slate-400">{rel.desc}</span>
+                  <span className="min-w-0 shrink font-bold text-quest-400 [overflow-wrap:anywhere]">{r.name}</span>
+                  <span className="min-w-0 flex-1 text-xs text-slate-400 [overflow-wrap:anywhere]">{rel.desc}</span>
                   <span className="shrink-0 text-[10px] text-slate-600">{r.cat === term.cat ? '同领域' : '跨领域'}</span>
                 </Link>
               );

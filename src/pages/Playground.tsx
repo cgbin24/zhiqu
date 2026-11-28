@@ -116,7 +116,7 @@ export function Playground() {
           <TerminalSim key={scenario.id} fsJson={scenario.fs} className="h-[68vh] min-h-[420px]" />
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div>
           <div className="h-[52vh] min-h-[340px]">
             <CodeEditor

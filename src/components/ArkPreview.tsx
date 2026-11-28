@@ -482,8 +482,12 @@ export function ArkPreview({ source, runtime, launcher = false }: ArkPreviewProp
         </div>
 
         <div className="flex flex-col lg:flex-row">
-          <div className="flex justify-center bg-gradient-to-b from-night-950 to-night-900 p-4 lg:w-[400px] lg:shrink-0">
-            <PhoneFrame>{screen}</PhoneFrame>
+          {/* 极窄视口（<362px）下手机壳固定宽度放不下：容器内横向滚动而非撑破布局；
+              mx-auto 替代 justify-center，溢出时左侧内容仍可达 */}
+          <div className="overflow-x-auto bg-gradient-to-b from-night-950 to-night-900 p-4 lg:w-[400px] lg:shrink-0">
+            <div className="mx-auto w-fit">
+              <PhoneFrame>{screen}</PhoneFrame>
+            </div>
           </div>
           <div className="flex-1 border-t border-night-700 p-3 bg-night-900/60 lg:border-t-0 lg:border-l">
             {sidePanel}

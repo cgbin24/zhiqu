@@ -21,3 +21,6 @@ tsconfig.tsbuildinfo
 .cf-token
 *.webm
 .cf-token-workers
+
+# Wrangler 本地状态（pages dev / 本地 D1 / 缓存）
+.wrangler/

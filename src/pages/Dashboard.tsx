@@ -55,7 +55,7 @@ export function Dashboard() {
   return (
     <div className="space-y-6">
       {/* 顶部：欢迎 + 段位进度 + 继续闯关 */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="relative overflow-hidden rounded-2xl border border-night-700 bg-night-900 p-5 lg:col-span-2">
           <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-quest-500/10 blur-2xl" />
           <p className="text-sm text-slate-400">欢迎回来，</p>
@@ -130,7 +130,7 @@ export function Dashboard() {
       </div>
 
       {/* 课程进度 */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {COURSES.map((c) => {
           const all = MODULES.flatMap((m) => levelsOfChapter(c.id, m.id));
           const d = all.filter((x) => completedIds.has(x.id)).length;
@@ -165,7 +165,7 @@ export function Dashboard() {
       {recentAchievements.length > 0 && (
         <div>
           <h2 className="mb-2 text-sm font-bold text-slate-300">最近解锁的成就</h2>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {recentAchievements.map((a) => (
               <div key={a!.id} className="flex items-center gap-2.5 rounded-xl border border-night-700 bg-night-900 p-3">
                 <span className="text-2xl">{a!.icon}</span>
@@ -182,7 +182,7 @@ export function Dashboard() {
       {/* 模块说明 */}
       <div>
         <h2 className="mb-2 text-sm font-bold text-slate-300">学习路径 · 六大模块</h2>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {MODULES.map((m, i) => (
             <div key={m.id} className="flex items-center gap-3 rounded-xl border border-night-700 bg-night-900 p-3">
               <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br ${m.gradient} text-sm text-white`}>

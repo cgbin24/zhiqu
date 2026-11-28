@@ -314,9 +314,10 @@ export function LevelPlay() {
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        {/* 左：任务/知识/提示/结果 */}
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+        {/* 左：任务/知识/提示/结果（min-w-0：允许列收缩到容器内，长代码行交给 pre 内部横向滚动，
+            否则代码块最小内容宽度会撑破整页造成横向溢出） */}
+        <div className="min-w-0 lg:col-span-2">
           <div className="mb-2 flex gap-1 rounded-xl border border-night-700 bg-night-900 p-1">
             {([
               ['task', '任务', Trophy],
@@ -342,7 +343,9 @@ export function LevelPlay() {
             ))}
           </div>
 
-          <div className="max-h-[calc(100vh-220px)] overflow-y-auto rounded-xl border border-night-700 bg-night-900 p-4 lg:sticky lg:top-20">
+          {/* 移动端自然高度随整页滚动（嵌套隐藏滚动条在小屏上会把面板底部推进导航栏之下、
+              且用户无法感知内部滚动）；lg 以上恢复定高内部滚动 + sticky 跟随 */}
+          <div className="rounded-xl border border-night-700 bg-night-900 p-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-220px)] lg:overflow-y-auto">
             {tab === 'task' && (
               <div>
                 {level.visualizer && (
@@ -461,8 +464,8 @@ export function LevelPlay() {
           </div>
         </div>
 
-        {/* 右：编辑器 + 输出 */}
-        <div className="lg:col-span-3">
+        {/* 右：编辑器 + 输出（min-w-0 同上，防 Monaco/输出面板最小宽度撑破布局） */}
+        <div className="min-w-0 lg:col-span-3">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="rounded-md border px-2 py-1 font-mono text-xs font-semibold" style={{ borderColor: (isAlgo ? LANG_MAP[execLang].color : lang?.color ?? '#659ad2') + '55', color: isAlgo ? LANG_MAP[execLang].color : lang?.color ?? '#659ad2' }}>
               {execFileName}

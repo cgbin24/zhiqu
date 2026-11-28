@@ -49,7 +49,7 @@ export function TermsHome() {
       </div>
 
       {/* 领域卡片 */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {TERM_CATEGORIES.map((c, i) => (
           <motion.div key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
             <Link
@@ -98,7 +98,7 @@ function GlobalSearch() {
         />
       </div>
       {q.trim() !== '' && (
-        <div className="mt-2 grid gap-1.5 rounded-xl border border-night-700 bg-night-900 p-2 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-1 gap-1.5 rounded-xl border border-night-700 bg-night-900 p-2 sm:grid-cols-2">
           {results.length === 0 && <div className="p-2 text-sm text-slate-500">没有匹配的术语</div>}
           {results.map((t) => (
             <Link

@@ -787,7 +787,7 @@ export function TeamDashboard() {
           )}
 
           {/* 时间轴 + 消息流 */}
-          <div className="grid gap-3 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
             <div className="rounded-xl border border-night-700 bg-night-900/80 p-3 lg:col-span-8">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">🎬 执行时间轴</span>

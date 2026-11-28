@@ -179,6 +179,11 @@ html {
 
 body {
   margin: 0;
+  /* 横向兜底：任何漏网的宽元素都不再把页面撑出横向平移区域。
+     用 clip 而非 hidden —— clip 不产生滚动容器，sticky 头部与根滚动行为不受影响；
+     position:fixed 元素（底部导航/滚动条/悬浮按钮）的包含块是视口，不会被裁剪。
+     常规溢出已由各布局的 min-w-0 / overflow-x-auto 从源头消除，此条只是保险。 */
+  overflow-x: clip;
   /* 纯色底 + 渐变全部由 ::before 固定层承担，body 自身透明：
      position:fixed 图层只合成一次，滚动零重绘；文档任何高度都不会露出异色 */
   color: #e2e8f0;
@@ -210,7 +215,15 @@ html[data-theme='light'] body::before {
 }
 
 /* Markdown 排版（关卡讲解） */
-.md-body { line-height: 1.75; font-size: 0.925rem; }
+.md-body {
+  line-height: 1.75;
+  font-size: 0.925rem;
+  /* 长单词 / 无空格 token（URL、长标识符、inline code）可断行换行，杜绝文本类横向溢出 */
+  overflow-wrap: break-word;
+}
+/* 宽表格横向滚动容器（renderMarkdown 输出包裹层）：
+   block 盒宽度恒等于父容器，表格再宽也只在容器内滚动，不会沿 grid/flex 链路撑破页面 */
+.md-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .md-body h1, .md-body h2, .md-body h3 { font-weight: 700; color: var(--color-slate-100); margin: 1.1em 0 0.5em; }
 .md-body h1 { font-size: 1.25rem; }
 .md-body h2 { font-size: 1.1rem; }
