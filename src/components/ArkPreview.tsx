@@ -193,6 +193,9 @@ export function ArkPreview({ source, runtime, launcher = false }: ArkPreviewProp
 
   // 悬浮窗拖拽
   const onDragStart = (e: React.PointerEvent) => {
+    // 从交互元素（如关闭按钮）起始的按下不进入拖拽：否则 setPointerCapture 会把
+    // 后续 pointerup/click 重定向到标题栏，按钮 onClick 永远收不到 → 悬浮窗关不掉
+    if ((e.target as HTMLElement).closest('button')) return;
     const r = floatRef.current?.getBoundingClientRect();
     if (!r) return;
     dragRef.current = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top };
