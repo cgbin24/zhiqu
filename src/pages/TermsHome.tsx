@@ -17,7 +17,7 @@ export function TermsHome() {
       <div className="relative overflow-hidden rounded-2xl border border-night-700 bg-night-900 p-5">
         <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-quest-500/10 blur-2xl" />
         <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-quest-500 to-fuchsia-500 text-2xl shadow-lg shadow-quest-500/30">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-quest-500 to-fuchsia-500 text-2xl shadow-lg shadow-quest-500/30">
             <BookOpenText size={22} className="text-white" />
           </span>
           <div>
@@ -57,7 +57,7 @@ export function TermsHome() {
               className="group block h-full rounded-2xl border border-night-700 bg-night-900 p-4 transition-all hover:border-night-600 hover:shadow-lg"
             >
               <div className="flex items-center gap-3">
-                <span className={`grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br ${c.gradient} text-xl shadow`}>
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${c.gradient} text-xl shadow`}>
                   {c.icon}
                 </span>
                 <div className="min-w-0 flex-1">

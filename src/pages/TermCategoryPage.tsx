@@ -53,7 +53,7 @@ export function TermCategoryPage() {
           >
             <ChevronLeft size={14} /> 术语百科
           </Link>
-          <span className={`grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br ${def.gradient} text-xl`}>
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${def.gradient} text-xl`}>
             {def.icon}
           </span>
           <div className="flex-1">

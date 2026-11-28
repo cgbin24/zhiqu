@@ -68,7 +68,7 @@ export function Profile() {
       {/* 名片 */}
       <div className="rounded-2xl border border-night-700 bg-night-900 p-5">
         <div className="flex items-center gap-4">
-          <span className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-quest-500 to-fuchsia-500 text-2xl font-black text-white shadow-lg shadow-quest-500/30">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-quest-500 to-fuchsia-500 text-2xl font-black text-white shadow-lg shadow-quest-500/30">
             {nickname.slice(0, 1)}
           </span>
           <div className="flex-1">

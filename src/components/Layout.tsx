@@ -148,7 +148,7 @@ export function Layout() {
               rel="noreferrer"
               title="GitHub 主页"
               aria-label="GitHub 主页"
-              className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-night-800 hover:text-slate-100"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-night-800 hover:text-slate-100"
             >
               <Github size={18} />
             </a>
@@ -195,7 +195,7 @@ export function Layout() {
           - 语录弹性换行不截断（basis 200px，放不下时在线徽章自动落到下一行），
             最长 41 字 + 出处也能完整显示；桌面端宽度充足，一行内放得下，视觉不变 */}
       <footer className="border-t border-night-700/50 bg-night-950/70">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-1 px-4 pr-16 pb-24 pt-2.5 text-xs text-slate-500 md:px-4 md:pr-4 md:pb-2.5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-start gap-x-5 gap-y-1 px-4 pr-16 pb-24 pt-2.5 text-xs text-slate-500 md:px-4 md:pr-4 md:pb-2.5">
           <span className="min-w-0 flex-[1_1_200px]" title={quote.t}>
             <span className="mr-1.5 whitespace-nowrap font-bold text-quest-400/80">💬 每日一语</span>
             {quote.t}

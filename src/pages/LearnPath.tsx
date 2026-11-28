@@ -74,7 +74,7 @@ export function LearnPath() {
               <header className="relative flex flex-wrap items-center gap-3 overflow-hidden border-b border-night-700 bg-night-850 px-4 py-3">
                 {/* 柔和洗色层：模块色低透明度铺底（替代失效的 bg-opacity-10），文字全部用高对比档位 */}
                 <div className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${mod.gradient} opacity-[0.06]`} aria-hidden />
-                <span className={`relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br ${mod.gradient} text-white shadow`}>
+                <span className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${mod.gradient} text-white shadow`}>
                   <ModuleIcon name={mod.icon} />
                 </span>
                 <div className="relative min-w-0 flex-1">

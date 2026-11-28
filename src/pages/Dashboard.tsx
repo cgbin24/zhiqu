@@ -62,7 +62,7 @@ export function Dashboard() {
           <h1 className="text-2xl font-black text-slate-100">{nickname} 👋</h1>
 
           <div className="mt-4 flex items-center gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-xl bg-night-800 text-2xl" style={{ boxShadow: `0 0 18px ${rank.color}44` }}>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-night-800 text-2xl" style={{ boxShadow: `0 0 18px ${rank.color}44` }}>
               {rank.icon}
             </span>
             <div className="min-w-0 flex-1">
@@ -202,7 +202,7 @@ export function Dashboard() {
         to="/terms"
         className="group flex items-center gap-3 rounded-2xl border border-quest-500/40 bg-gradient-to-r from-quest-500/12 to-fuchsia-500/8 p-4 transition-all hover:border-quest-500/70"
       >
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-quest-500 to-fuchsia-500 text-lg shadow-lg shadow-quest-500/25">📖</span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-quest-500 to-fuchsia-500 text-lg shadow-lg shadow-quest-500/25">📖</span>
         <div className="min-w-0 flex-1">
           <div className="font-bold text-slate-100">术语百科 <span className="ml-1 text-xs font-normal text-slate-400">全链路 · 页面效果 · 前后端 · 安全 · 网络 · 数据结构与算法 · 工具链 · Agent · AI · 编程英语</span></div>
           <div className="text-xs text-slate-400">536 个核心术语：全链路地图 + 页面效果实时演示 + 算法可视化 + 测验/速答得 XP</div>
