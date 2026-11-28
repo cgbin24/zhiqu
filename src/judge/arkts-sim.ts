@@ -1011,6 +1011,14 @@ class ArkSim {
     const cfg = this.cfg;
     const entryPath = cfg.entry ?? Object.keys(cfg.pages ?? {})[0] ?? 'pages/Index';
     const entryStruct = (cfg.pages ?? {})[entryPath] ?? 'Index';
+    // 入口缺失给出可操作的指引（区别于子组件未定义的通用报错）：
+    // 最常见原因是把顶层语句当脚本执行（模拟器只会从页面组件启动）
+    if (!this.parsed.structs.some((s) => s.name === entryStruct)) {
+      throw new Error(
+        `未找到入口组件 @Entry @Component struct ${entryStruct} —— ArkTS 模拟器从页面组件启动，` +
+        '顶层语句（如直接写 console.log）不会被执行，请在 struct 内的 aboutToAppear() 或 build() 中编写代码'
+      );
+    }
     const inst = this.createInst(entryStruct, {});
     inst.pagePath = entryPath;
     this.pageStack.push(inst);
