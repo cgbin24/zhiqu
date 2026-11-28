@@ -70,27 +70,32 @@ npx wrangler pages deploy --branch=main
 ### 在线人数后端（Pages Functions + D1）
 
 页脚「🟢 N 人在线」由随站点同源部署的 Pages Function 提供（`functions/api/heartbeat.js`），
-D1 数据库存储会话心跳（30s 心跳 / 95s 超时）。项目名与 D1 绑定声明在根目录 `wrangler.toml`。
+D1 数据库存储会话心跳（30s 心跳 / 95s 超时）。函数内有 `CREATE TABLE IF NOT EXISTS`
+自愈逻辑，无需手动建表；部署命令与原有完全一致（`functions/` 目录自动随部署打包）。
 
-**首次部署前的一次性准备**（需 token 含 D1:Edit 权限）：
+**首次启用的一次性准备**（Cloudflare 仪表盘操作，无需改 token 权限）：
+
+1. **创建 D1 数据库**：仪表盘 → Workers 和 Pages → D1 → 创建数据库
+   `zhiqu-presence`（免费套餐即可，位置随意）
+2. **绑定到 Pages 项目**：Pages 项目 `zhiqu` → 设置 → 绑定（函数绑定）→ 添加 D1 绑定：
+   变量名 `DB` → 选择数据库 `zhiqu-presence`
+3. **照常部署**（原命令原 token）：
 
 ```bash
-# 1) 创建 D1 数据库，把输出的 database_id 填入根目录 wrangler.toml（替换占位值）
-npx wrangler d1 create zhiqu-presence
+npm run build
+npx wrangler pages deploy dist --project-name=zhiqu --branch=main
+```
 
-# 2) 初始化表结构（函数内也有 CREATE TABLE IF NOT EXISTS 自愈逻辑，此步显式建表）
-npx wrangler d1 execute zhiqu-presence --remote --file=cloudflare/d1/schema.sql
+验证（返回 `{"ok":true,"count":N,...}` 即成功）：
 
-# 3) 日常部署（Functions 与静态产物一同发布，绑定自动生效）
-npx wrangler pages deploy --branch=main
-
-# 4) 验证
+```bash
 curl -X POST https://zhiqu.cgbin.xyz/api/heartbeat -H "Content-Type: application/json" -d '{"sid":"probe"}'
 ```
 
 本地开发时 vite 已把 `/api` 代理到生产站点（`vite.config.ts`），部署完成后本地也能看到真实在线数；
-无后端时前端按设计优雅隐藏计数，不影响任何功能。备选的「独立 Worker + Durable Object」形态保留在
-`cloudflare/presence-worker/`（本地可跑 `npx wrangler pages dev` 体验 Functions + 本地 D1）。
+无后端时前端按设计优雅隐藏计数，不影响任何功能。本地体验 Functions 可跑
+`npx wrangler pages dev dist --d1 DB`（本地模拟 D1，无需凭据）。
+备选的「独立 Worker + Durable Object」形态保留在 `cloudflare/presence-worker/`。
 
 ## 🔧 内容验证（维护者）
 
