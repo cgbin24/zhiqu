@@ -27,6 +27,7 @@ export function Playground() {
   const [result, setResult] = useState<ExecResult | null>(null);
   const [linuxMode, setLinuxMode] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  const [buildToken, setBuildToken] = useState(0);
   const [scenarioId, setScenarioId] = useState(TERMINAL_SCENARIOS[0].id);
   const scenario = TERMINAL_SCENARIOS.find((s) => s.id === scenarioId) ?? TERMINAL_SCENARIOS[0];
   const demos = PLAYGROUND_DEMOS[langId];
@@ -50,6 +51,8 @@ export function Playground() {
     setRunning(true);
     setResult(null);
     recordRun(true);
+    // ArkTS：点「运行」才构建模拟器画面（切换 demo/编辑代码不自动渲染）
+    if (langId === 'arkts') setBuildToken((k) => k + 1);
     try {
       const res = await executeCode({ lang: langId, source: code, stdin });
       setResult(res);
@@ -203,11 +206,12 @@ export function Playground() {
         </div>
       )}
 
-      {/* ArkTS：接入鸿蒙真机外观预览模拟器（与关卡页同一引擎，随代码实时重建；
-          key 变化强制重建会话 —— 重置/载入案例后手机回到初始状态） */}
+      {/* ArkTS：接入鸿蒙真机外观预览模拟器（与关卡页同一引擎）。
+          autoBuild=false：切换 demo/编辑代码不自动渲染，点「运行」才构建画面；
+          key 变化强制重建组件 —— 重置/载入案例后手机回到未构建的初始状态 */}
       {langId === 'arkts' && !linuxMode && (
         <div className="mt-4">
-          <ArkPreview key={previewKey} source={code} runtime="{}" launcher />
+          <ArkPreview key={previewKey} source={code} runtime="{}" launcher autoBuild={false} buildToken={buildToken} />
         </div>
       )}
     </div>

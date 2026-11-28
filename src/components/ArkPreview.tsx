@@ -165,9 +165,14 @@ interface ArkPreviewProps {
   runtime?: string;
   /** 显示独立悬浮启动按钮（固定在视口右缘） */
   launcher?: boolean;
+  /** 手动构建模式：不随代码自动重建，等 buildToken 变化（如点「运行」）才渲染。
+   *  默认 false —— 关卡页保持"随编辑实时演进"；练习场传 true 满足"运行后才见效果"。 */
+  autoBuild?: boolean;
+  /** autoBuild=false 时的外部构建信号：值变化触发一次构建 */
+  buildToken?: number;
 }
 
-export function ArkPreview({ source, runtime, launcher = false }: ArkPreviewProps) {
+export function ArkPreview({ source, runtime, launcher = false, autoBuild = true, buildToken }: ArkPreviewProps) {
   const sessionRef = useRef<ArkSession | null>(null);
   const [, setTick] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -185,11 +190,20 @@ export function ArkPreview({ source, runtime, launcher = false }: ArkPreviewProp
     setTick((t) => t + 1);
   }, [source, runtime]);
 
-  // 代码变更 600ms 防抖自动重建（预览随编辑实时演进）
+  // 代码变更 600ms 防抖自动重建（预览随编辑实时演进）；
+  // 手动模式下跳过，改由 buildToken（练习场「运行」按钮）触发构建
   useEffect(() => {
+    if (!autoBuild) return;
     const t = setTimeout(build, 600);
     return () => clearTimeout(t);
-  }, [build]);
+  }, [build, autoBuild]);
+
+  useEffect(() => {
+    if (autoBuild || buildToken === undefined || buildToken <= 0) return;
+    build();
+    // buildToken 是纯构建信号，无需进入依赖
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildToken]);
 
   // 悬浮窗拖拽
   const onDragStart = (e: React.PointerEvent) => {
@@ -247,11 +261,16 @@ export function ArkPreview({ source, runtime, launcher = false }: ArkPreviewProp
     if (n.onTap) {
       const idx = tapI.v++;
       const isButton = n.type === 'Button';
-      if (isButton && !st.background) {
-        st.background = '#0a59f7';
-        st.color = '#ffffff';
+      if (isButton) {
+        // 自定义背景的按钮同样补默认内边距：否则设置背景色后按钮只剩文字宽度，
+        // 在 Row 里被压成细条（计算器运算列的显示缺陷）
+        if (!st.background) {
+          st.background = '#0a59f7';
+          st.color = '#ffffff';
+        }
         st.borderRadius = st.borderRadius ?? 10;
         st.padding = st.padding ?? '8px 16px';
+        st.flexShrink = 0;
       }
       const content = text ? <span>{text}</span> : kids();
       return (
@@ -344,7 +363,13 @@ export function ArkPreview({ source, runtime, launcher = false }: ArkPreviewProp
       ⚠ 构建失败：{error}
     </div>
   ) : (
-    tree ? renderNode(tree, { v: 0 }, { v: 0 }) : <div className="text-xs italic text-slate-600">构建中…</div>
+    tree
+      ? renderNode(tree, { v: 0 }, { v: 0 })
+      : (
+        <div className="grid h-full place-items-center px-4 text-center text-xs italic leading-relaxed text-slate-500">
+          {autoBuild ? '构建中…' : '点击「运行」或「重新构建」查看运行效果'}
+        </div>
+      )
   )}</>;
 
   const countChips = counts.length > 0 ? (
