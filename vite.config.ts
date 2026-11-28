@@ -8,6 +8,17 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, 'src') },
   },
+  server: {
+    proxy: {
+      // 本地开发：/api（在线人数心跳）代理到生产站点 —— 生产后端为 Pages Functions + D1
+      // （functions/api/heartbeat.js，随 `wrangler pages deploy` 一同发布）；
+      // 生产站点不可达时前端按设计优雅隐藏计数，不影响任何功能
+      '/api': {
+        target: 'https://zhiqu.cgbin.xyz',
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     chunkSizeWarningLimit: 4096,
     rollupOptions: {

@@ -1,5 +1,8 @@
 /**
  * 智码 CodeQuest —— 在线人数统计 API（真实心跳在线）
+ * 【备选方案】当前生产后端为 Pages Functions + D1（见 functions/api/heartbeat.js，
+ * 随站点一同部署）。本目录保留"独立 Worker + Durable Object + 域名路由"的替代
+ * 形态，如需切换：在本目录 `npx wrangler deploy` 即可，前端无需任何改动。
  *
  * 架构：单个 Durable Object（global 实例）维护会话表，
  * 客户端每 30s 发一次心跳（带会话 id），90s 无心跳视为离线。

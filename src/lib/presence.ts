@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 /**
  * 真实在线人数 —— 基于心跳的会话在线统计客户端。
  *
- * 服务端：Cloudflare Worker + Durable Object（cloudflare/presence-worker），
- * 路由挂载在 zhiqu.cgbin.xyz/api/*。客户端每 30s POST 一次心跳（带
- * sessionStorage 会话 id），响应直接携带当前在线数，零额外请求。
- * 90s 无心跳的会话由服务端视为离线。
+ * 服务端：Cloudflare Pages Functions + D1（functions/api/heartbeat.js，
+ * 随 `wrangler pages deploy` 与静态站点同源发布，主站/备用域名均可用）。
+ * 客户端每 30s POST 一次心跳（带 sessionStorage 会话 id），响应直接携带
+ * 当前在线数，零额外请求；95s 无心跳的会话由服务端视为离线。
  *
- * 兼容策略：优先同源 /api（自定义域名主站），失败自动回退生产域名；
- * 连续失败后返回 null，界面优雅隐藏计数器（不影响任何功能）。
+ * 兼容策略：优先同源 /api（本地开发由 vite 代理转发），失败自动回退生产域名
+ * （CORS 全开）；连续失败后返回 null，界面优雅隐藏计数器（不影响任何功能）。
  */
 
 const FALLBACK_BASE = 'https://zhiqu.cgbin.xyz/api';

@@ -61,11 +61,36 @@ npm run preview
 
 ```bash
 npm run build
-# 设置 CLOUDFLARE_API_TOKEN（需 Account | Cloudflare Pages | Edit 权限）后：
-npx wrangler pages deploy dist --project-name=zhiqu --branch=main
+# 设置 CLOUDFLARE_API_TOKEN（需 Pages:Edit + D1:Edit 权限）后，从仓库根目录执行：
+npx wrangler pages deploy --branch=main
 ```
 
 > GitHub 仓库仅作源码备份，部署统一走 Cloudflare Pages（GitHub Pages 工作流已移除）。
+
+### 在线人数后端（Pages Functions + D1）
+
+页脚「🟢 N 人在线」由随站点同源部署的 Pages Function 提供（`functions/api/heartbeat.js`），
+D1 数据库存储会话心跳（30s 心跳 / 95s 超时）。项目名与 D1 绑定声明在根目录 `wrangler.toml`。
+
+**首次部署前的一次性准备**（需 token 含 D1:Edit 权限）：
+
+```bash
+# 1) 创建 D1 数据库，把输出的 database_id 填入根目录 wrangler.toml（替换占位值）
+npx wrangler d1 create zhiqu-presence
+
+# 2) 初始化表结构（函数内也有 CREATE TABLE IF NOT EXISTS 自愈逻辑，此步显式建表）
+npx wrangler d1 execute zhiqu-presence --remote --file=cloudflare/d1/schema.sql
+
+# 3) 日常部署（Functions 与静态产物一同发布，绑定自动生效）
+npx wrangler pages deploy --branch=main
+
+# 4) 验证
+curl -X POST https://zhiqu.cgbin.xyz/api/heartbeat -H "Content-Type: application/json" -d '{"sid":"probe"}'
+```
+
+本地开发时 vite 已把 `/api` 代理到生产站点（`vite.config.ts`），部署完成后本地也能看到真实在线数；
+无后端时前端按设计优雅隐藏计数，不影响任何功能。备选的「独立 Worker + Durable Object」形态保留在
+`cloudflare/presence-worker/`（本地可跑 `npx wrangler pages dev` 体验 Functions + 本地 D1）。
 
 ## 🔧 内容验证（维护者）
 
