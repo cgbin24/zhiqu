@@ -370,13 +370,36 @@ export function parseComponentBlock(toks: Tok[], start: number, end: number): CD
       const gen = parts[1] ?? { toks: [] as Tok[], start: openIdx + 1 };
       const genTok = gen.toks;
       // genTok: ( item [: T] [, idx [: T]] ) => { body }
+      // 参数名提取必须按"括号内顶层逗号分片后取每片首个标识符"：
+      // 若简单收集箭头前所有 id，会把自定义类类型注解（如 t: Todo 的 Todo）
+      // 误当索引参数名 → extra 里 Todo: idx 覆盖同名类 → 回调内 new Todo() 报错
       let itemParam = 'item';
       let indexParam = 'index';
       let itemRange: [number, number] | undefined;
       {
         const arrowAt = genTok.findIndex((t) => t.v === '=>');
         const beforeArrow = genTok.slice(0, arrowAt === -1 ? genTok.length : arrowAt);
-        const ids = beforeArrow.filter((t) => t.k === 'id' && !['string', 'number', 'boolean'].includes(t.v)).map((t) => t.v);
+        const openParen = beforeArrow.findIndex((t) => t.v === '(');
+        let ids: string[] = [];
+        if (openParen !== -1) {
+          const closeParen = balancedIdx(beforeArrow, openParen, '(', ')');
+          const paramToks = beforeArrow.slice(openParen + 1, closeParen - 1);
+          // 顶层逗号分片（忽略注解/默认值里的括号与逗号）
+          const parts: Tok[][] = [];
+          let cur: Tok[] = [];
+          let d5 = 0;
+          for (const t of paramToks) {
+            if (isOpener(t.v)) d5++;
+            else if (isCloser(t.v)) d5--;
+            if (t.v === ',' && d5 === 0) { parts.push(cur); cur = []; continue; }
+            cur.push(t);
+          }
+          parts.push(cur);
+          ids = parts.map((p) => p.find((t) => t.k === 'id')?.v).filter((v): v is string => Boolean(v));
+        } else {
+          // 无括号单参形态：item => {}（此时不存在类型注解，取首个 id）
+          ids = [beforeArrow.find((t) => t.k === 'id')?.v ?? 'item'];
+        }
         itemParam = ids[0] ?? 'item';
         indexParam = ids[1] ?? 'index';
         const braceAt = genTok.findIndex((t) => t.v === '{');

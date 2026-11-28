@@ -4,12 +4,16 @@ import { CodeEditor } from '@/components/CodeEditor';
 import { TerminalSim } from '@/components/TerminalSim';
 import { ArkPreview } from '@/components/ArkPreview';
 import { LANGUAGES, LANG_MAP } from '@/data/languages/registry';
+import { PLAYGROUND_DEMOS } from '@/data/languages/demos';
 import { TERMINAL_SCENARIOS } from '@/data/linux/playground';
 import { executeCode } from '@/judge/judge';
 import { useProgress } from '@/store/progress';
 import type { ExecResult } from '@/types';
 
-/** 自由练习场：任意语言、任意代码、自定义 stdin；另含 Linux 终端演练模式 */
+/** 自由练习场：任意语言、任意代码、自定义 stdin；另含 Linux 终端演练模式。
+ *  ArkTS 额外挂载鸿蒙预览模拟器；「重置模板/切换语言/载入案例」都会
+ *  bump previewKey 强制模拟器重建会话（否则代码与模板相同时 setCode
+ *  不触发 source 变化，模拟器会保留旧会话状态，看起来"没被重置"）。 */
 export function Playground() {
   const [langId, setLangId] = useState(LANGUAGES[0].id);
   const lang = LANG_MAP[langId];
@@ -22,13 +26,23 @@ export function Playground() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<ExecResult | null>(null);
   const [linuxMode, setLinuxMode] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
   const [scenarioId, setScenarioId] = useState(TERMINAL_SCENARIOS[0].id);
   const scenario = TERMINAL_SCENARIOS.find((s) => s.id === scenarioId) ?? TERMINAL_SCENARIOS[0];
+  const demos = PLAYGROUND_DEMOS[langId];
 
   const switchLang = (id: typeof langId) => {
     setLangId(id);
     setCode(playground[id] ?? LANG_MAP[id].template);
     setResult(null);
+    setPreviewKey((k) => k + 1);
+  };
+
+  const loadDemo = (code: string) => {
+    setCode(code);
+    setStdin('');
+    setResult(null);
+    setPreviewKey((k) => k + 1);
   };
 
   const run = async () => {
@@ -79,7 +93,7 @@ export function Playground() {
         {!linuxMode && (
           <>
             <button
-              onClick={() => { setCode(lang.template); setResult(null); }}
+              onClick={() => { setCode(lang.template); setResult(null); setPreviewKey((k) => k + 1); }}
               className="flex items-center gap-1 rounded-lg border border-night-700 px-2.5 py-1.5 text-xs text-slate-400 hover:text-slate-200"
             >
               <Trash2 size={12} /> 重置模板
@@ -95,6 +109,22 @@ export function Playground() {
         )}
       </div>
 
+      {demos && !linuxMode && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500">📚 案例库</span>
+          {demos.map((d) => (
+            <button
+              key={d.id}
+              title={d.desc}
+              onClick={() => loadDemo(d.code)}
+              className="rounded-lg border border-night-700 bg-night-850 px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-quest-500/50 hover:text-quest-300"
+            >
+              {d.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       {linuxMode ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
@@ -105,7 +135,7 @@ export function Playground() {
                 className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition-all ${
                   s.id === scenarioId ? 'text-white' : 'border-night-700 text-slate-400 hover:text-slate-200'
                 }`}
-                style={s.id === scenarioId ? { borderColor: '#a3e635', background: '#a3e63522', color: '#a3e635' } : undefined}
+                style={linuxMode ? { borderColor: '#a3e635', background: '#a3e63522', color: '#a3e635' } : undefined}
               >
                 {s.name}
               </button>
@@ -173,10 +203,11 @@ export function Playground() {
         </div>
       )}
 
-      {/* ArkTS：接入鸿蒙真机外观预览模拟器（与关卡页同一引擎，随代码实时重建） */}
+      {/* ArkTS：接入鸿蒙真机外观预览模拟器（与关卡页同一引擎，随代码实时重建；
+          key 变化强制重建会话 —— 重置/载入案例后手机回到初始状态） */}
       {langId === 'arkts' && !linuxMode && (
         <div className="mt-4">
-          <ArkPreview source={code} runtime="{}" launcher />
+          <ArkPreview key={previewKey} source={code} runtime="{}" launcher />
         </div>
       )}
     </div>
