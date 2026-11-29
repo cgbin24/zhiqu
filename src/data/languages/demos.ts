@@ -576,6 +576,403 @@ struct Index {
   }
 }`,
     },
+    {
+      id: 'game2048',
+      name: '2048 迷你版',
+      desc: '合并滑块 + 随机刷新 + 彩色瓦片：完整游戏状态机与死局检测',
+      code: `@Entry
+@Component
+struct Index {
+  @State grid: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  @State score: number = 0
+  @State over: boolean = false
+  @State winShown: boolean = false
+
+  spawn() {
+    const empty: number[] = []
+    for (let i = 0; i < 16; i++) {
+      if (this.grid[i] === 0) empty.push(i)
+    }
+    if (empty.length === 0) return
+    const pick = empty[Math.floor(Math.random() * empty.length)]
+    this.grid = this.grid.map((x: number, i: number) => i === pick ? (Math.random() < 0.9 ? 2 : 4) : x)
+  }
+
+  aboutToAppear() {
+    this.spawn()
+    this.spawn()
+  }
+
+  slideLeft(cells: number[]): number[] {
+    const vals = cells.filter((x: number) => x !== 0)
+    const out: number[] = []
+    let i = 0
+    while (i < vals.length) {
+      if (i + 1 < vals.length && vals[i] === vals[i + 1]) {
+        out.push(vals[i] * 2)
+        this.score = this.score + vals[i] * 2
+        i = i + 2
+      } else {
+        out.push(vals[i])
+        i = i + 1
+      }
+    }
+    while (out.length < 4) out.push(0)
+    return out
+  }
+
+  move(dir: string) {
+    if (this.over) return
+    const g = this.grid
+    const next: number[] = []
+    if (dir === 'left') {
+      for (let r = 0; r < 4; r++) {
+        const merged = this.slideLeft([g[r * 4], g[r * 4 + 1], g[r * 4 + 2], g[r * 4 + 3]])
+        for (let c = 0; c < 4; c++) next.push(merged[c])
+      }
+    } else if (dir === 'right') {
+      for (let r = 0; r < 4; r++) {
+        const merged = this.slideLeft([g[r * 4 + 3], g[r * 4 + 2], g[r * 4 + 1], g[r * 4]])
+        for (let c = 0; c < 4; c++) next.push(merged[3 - c])
+      }
+    } else if (dir === 'up') {
+      for (let c = 0; c < 4; c++) {
+        const merged = this.slideLeft([g[c], g[4 + c], g[8 + c], g[12 + c]])
+        for (let rr = 0; rr < 4; rr++) next.push(merged[rr])
+      }
+    } else {
+      for (let c = 0; c < 4; c++) {
+        const merged = this.slideLeft([g[12 + c], g[8 + c], g[4 + c], g[c]])
+        for (let rr = 0; rr < 4; rr++) next.push(merged[3 - rr])
+      }
+    }
+    if (next.join(',') !== g.join(',')) {
+      this.grid = next
+      this.spawn()
+      if (this.grid.includes(2048) && !this.winShown) {
+        this.winShown = true
+      }
+      if (this.dead()) this.over = true
+    }
+  }
+
+  dead(): boolean {
+    if (this.grid.includes(0)) return false
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 3; c++) {
+        if (this.grid[r * 4 + c] === this.grid[r * 4 + c + 1]) return false
+      }
+    }
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 3; r++) {
+        if (this.grid[r * 4 + c] === this.grid[(r + 1) * 4 + c]) return false
+      }
+    }
+    return true
+  }
+
+  tileColor(v: number): string {
+    if (v === 0) return '#1e293b'
+    if (v === 2) return '#334155'
+    if (v === 4) return '#4f46e5'
+    if (v === 8) return '#7c5cf0'
+    if (v === 16) return '#a855f7'
+    if (v === 32) return '#d946ef'
+    if (v === 64) return '#ec4899'
+    if (v === 128) return '#f97316'
+    if (v === 256) return '#ef4444'
+    return '#facc15'
+  }
+
+  build() {
+    Column({ space: 10 }) {
+      Text('🎮 2048')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#e2e8f0')
+      Text('分数：' + this.score)
+        .fontSize(14)
+        .fontColor('#fbbf24')
+      if (this.winShown) {
+        Text('🏆 达成 2048！')
+          .fontSize(13)
+          .fontColor('#facc15')
+      }
+      if (this.over) {
+        Text('💀 无路可走，点「新游戏」重来')
+          .fontSize(13)
+          .fontColor('#f87171')
+      }
+      Column({ space: 4 }) {
+        ForEach([0, 1, 2, 3], (r: number) => {
+          Row({ space: 4 }) {
+            ForEach([0, 1, 2, 3], (c: number) => {
+              Text(this.grid[r * 4 + c] === 0 ? '' : String(this.grid[r * 4 + c]))
+                .fontSize(this.grid[r * 4 + c] >= 1024 ? 14 : 18)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#f1f5f9')
+                .backgroundColor(this.tileColor(this.grid[r * 4 + c]))
+                .width(56)
+                .height(56)
+                .textAlign(TextAlign.Center)
+            }, (c: number) => c.toString())
+          }
+        }, (r: number) => r.toString())
+      }
+      Row({ space: 8 }) {
+        Button('←').fontSize(18).backgroundColor('#334155').onClick(() => this.move('left'))
+        Button('↑').fontSize(18).backgroundColor('#334155').onClick(() => this.move('up'))
+        Button('↓').fontSize(18).backgroundColor('#334155').onClick(() => this.move('down'))
+        Button('→').fontSize(18).backgroundColor('#334155').onClick(() => this.move('right'))
+      }
+      Button('新游戏')
+        .fontSize(13)
+        .backgroundColor('#7c5cf0')
+        .onClick(() => {
+          this.grid = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          this.score = 0
+          this.over = false
+          this.winShown = false
+          this.spawn()
+          this.spawn()
+        })
+    }
+    .padding(12)
+    .height('100%')
+  }
+}`,
+    },
+    {
+      id: 'memory',
+      name: '记忆翻牌',
+      desc: '洗牌 + 翻牌配对 + 连锁状态机：经典记忆游戏完整实现',
+      code: `class Card {
+  id: number
+  icon: string
+  flipped: boolean
+  matched: boolean
+
+  constructor(id: number, icon: string, flipped: boolean, matched: boolean) {
+    this.id = id
+    this.icon = icon
+    this.flipped = flipped
+    this.matched = matched
+  }
+}
+
+@Entry
+@Component
+struct Index {
+  @State cards: Card[] = []
+  @State moves: number = 0
+  @State done: boolean = false
+
+  aboutToAppear() {
+    const icons = ['🎯', '🎮', '🚀', '💡', '🎲', '⚡']
+    const doubled = [...icons, ...icons]
+    const shuffled = doubled.sort(() => Math.random() - 0.5)
+    this.cards = shuffled.map((icon: string, i: number) => new Card(i, icon, false, false))
+  }
+
+  flip(id: number) {
+    if (this.done) return
+    const open = this.cards.filter((c: Card) => c.flipped && !c.matched)
+    if (open.length === 2) {
+      this.cards = this.cards.map((c: Card) => (c.flipped && !c.matched) ? new Card(c.id, c.icon, false, false) : c)
+    }
+    if (this.cards.some((c: Card) => c.id === id && c.flipped && !c.matched)) {
+      return
+    }
+    this.cards = this.cards.map((c: Card) => c.id === id ? new Card(c.id, c.icon, true, c.matched) : c)
+    this.moves = this.moves + 1
+    const nowOpen = this.cards.filter((c: Card) => c.flipped && !c.matched)
+    if (nowOpen.length === 2) {
+      const a = nowOpen[0]
+      const b = nowOpen[1]
+      if (a.icon === b.icon) {
+        this.cards = this.cards.map((c: Card) => (c.id === a.id || c.id === b.id) ? new Card(c.id, c.icon, true, true) : c)
+      }
+    }
+    if (this.cards.every((c: Card) => c.matched)) {
+      this.done = true
+    }
+  }
+
+  label(id: number): string {
+    const c = this.cards[id]
+    return c.flipped || c.matched ? c.icon : '?'
+  }
+
+  bg(id: number): string {
+    const c = this.cards[id]
+    return c.matched ? '#14532d' : (c.flipped ? '#334155' : '#1e293b')
+  }
+
+  build() {
+    Column({ space: 10 }) {
+      Text('🃏 记忆翻牌')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#e2e8f0')
+      Text(this.done ? \`🎉 全部配对完成！共翻 \${this.moves} 次\` : \`已翻 \${this.moves} 次 · 找出 6 对图案\`)
+        .fontSize(13)
+        .fontColor(this.done ? '#34d399' : '#94a3b8')
+      ForEach([0, 1, 2], (r: number) => {
+        Row({ space: 6 }) {
+          ForEach([0, 1, 2, 3], (c: number) => {
+            Button(this.label(r * 4 + c))
+              .width(56)
+              .height(56)
+              .fontSize(22)
+              .backgroundColor(this.bg(r * 4 + c))
+              .onClick(() => this.flip(r * 4 + c))
+          }, (c: number) => c.toString())
+        }
+      }, (r: number) => r.toString())
+      if (this.done) {
+        Button('再来挑战')
+          .fontSize(13)
+          .backgroundColor('#7c5cf0')
+          .onClick(() => {
+            this.moves = 0
+            this.done = false
+            const icons = ['🎯', '🎮', '🚀', '💡', '🎲', '⚡']
+            const doubled = [...icons, ...icons]
+            const shuffled = doubled.sort(() => Math.random() - 0.5)
+            this.cards = shuffled.map((icon: string, i: number) => new Card(i, icon, false, false))
+          })
+      }
+    }
+    .padding(16)
+    .height('100%')
+  }
+}`,
+    },
+    {
+      id: 'typing',
+      name: '打字练习',
+      desc: '逐字变色反馈 + 实时准确率：TextInput 与逐字渲染的联动',
+      code: `@Entry
+@Component
+struct Index {
+  @State sentences: string[] = ['鸿蒙应用开发', '状态驱动界面', '练习造就完美']
+  @State target: string = '鸿蒙应用开发'
+  @State typed: string = ''
+  @State done: boolean = false
+
+  accuracy(): number {
+    let ok = 0
+    for (let i = 0; i < this.target.length; i++) {
+      if (this.typed[i] === this.target[i]) ok = ok + 1
+    }
+    return Math.round((ok * 100) / this.target.length)
+  }
+
+  next() {
+    const idx = this.sentences.indexOf(this.target)
+    const nxt = this.sentences[(idx + 1) % this.sentences.length]
+    this.target = nxt
+    this.typed = ''
+    this.done = false
+  }
+
+  build() {
+    Column({ space: 14 }) {
+      Text('⌨️ 打字练习')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#e2e8f0')
+      Row({ space: 2 }) {
+        ForEach(this.target.split(''), (ch: string, i: number) => {
+          Text(ch)
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.typed.length > i ? (this.typed[i] === ch ? '#34d399' : '#f87171') : '#475569')
+        }, (ch: string, i: number) => i.toString())
+      }
+      TextInput({ placeholder: '照着上方文字输入', text: this.typed })
+        .onChange((v: string) => {
+          this.typed = v
+          if (this.typed.length >= this.target.length) {
+            this.done = true
+          }
+        })
+      Text(\`准确率 \${this.accuracy()}%\`)
+        .fontSize(14)
+        .fontColor('#fbbf24')
+      if (this.done) {
+        Text('🎉 完成！')
+          .fontSize(16)
+          .fontColor('#34d399')
+        Button('下一句')
+          .fontSize(14)
+          .backgroundColor('#7c5cf0')
+          .onClick(() => this.next())
+      }
+    }
+    .padding(16)
+    .height('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+}`,
+    },
+    {
+      id: 'mole',
+      name: '打地鼠',
+      desc: '随机目标 + 命中判定：轻量反应小游戏',
+      code: `@Entry
+@Component
+struct Index {
+  @State mole: number = Math.floor(Math.random() * 9)
+  @State hits: number = 0
+  @State swings: number = 0
+
+  whack(i: number) {
+    this.swings = this.swings + 1
+    if (i === this.mole) {
+      this.hits = this.hits + 1
+      this.mole = Math.floor(Math.random() * 9)
+    }
+  }
+
+  restart() {
+    this.hits = 0
+    this.swings = 0
+    this.mole = Math.floor(Math.random() * 9)
+  }
+
+  build() {
+    Column({ space: 12 }) {
+      Text('🔨 打地鼠')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#e2e8f0')
+      Text(\`命中 \${this.hits} / \${this.swings}\`)
+        .fontSize(15)
+        .fontColor('#fbbf24')
+      ForEach([0, 1, 2], (r: number) => {
+        Row({ space: 8 }) {
+          ForEach([0, 1, 2], (c: number) => {
+            Button(this.mole === r * 3 + c ? '🐹' : '🕳')
+              .width(52)
+              .height(52)
+              .fontSize(22)
+              .backgroundColor(this.mole === r * 3 + c ? '#7c5cf0' : '#1e293b')
+              .onClick(() => this.whack(r * 3 + c))
+          }, (c: number) => c.toString())
+        }
+      }, (r: number) => r.toString())
+      Button('重新开始')
+        .fontSize(13)
+        .backgroundColor('#334155')
+        .onClick(() => this.restart())
+    }
+    .padding(16)
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}`,
+    },
   ],
   go: [
     {
