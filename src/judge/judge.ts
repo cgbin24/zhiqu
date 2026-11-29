@@ -9,6 +9,7 @@ import { runGitScript } from './git-sim';
 import { runKbScript } from './kb-sim';
 import { runCronScript } from './cron-sim';
 import { checkPromptSubmission, promptCheckReport } from './prompt-judge';
+import { checkEnglishItem, englishCheckReport, verifyLiveNewsAnswer } from './english-sim';
 
 /* ---------------- 节流队列：公共 API 礼貌限速 ---------------- */
 
@@ -73,6 +74,19 @@ async function executeWithFallback(req: ExecRequest): Promise<ExecResult> {
   if (req.lang === 'cron') {
     const t0 = performance.now();
     const out = runCronScript(req.source, req.runtime);
+    return {
+      executed: true,
+      stdout: out,
+      stderr: '',
+      exitCode: 0,
+      timeMs: Math.max(1, Math.round(performance.now() - t0)),
+      provider: 'godbolt',
+    };
+  }
+  // 英语课：本地判题（拼写/听写/翻译/配对 自查报告；自由文本模式为文本分析）
+  if (req.lang === 'english') {
+    const t0 = performance.now();
+    const out = englishCheckReport(req.source, req.runtime ?? '{}');
     return {
       executed: true,
       stdout: out,
@@ -184,6 +198,41 @@ export async function judgeLevel(
         hidden: Boolean(test.hidden),
         verdict,
         actual: test.hidden ? '' : r.actual,
+        expected: test.hidden ? '' : test.expected,
+        timeMs: 1,
+      };
+      results.push(cr);
+      onProgress?.(cr, i + 1, tests.length);
+      continue;
+    }
+    // 英语关卡：每个测试点是一条练习校验规格（stdin 存放规格 JSON，含 itemId）
+    if (lang === 'english') {
+      let verdict: Verdict = 'wrong-answer';
+      let actual = '';
+      if (test.stdin.includes('"liveNews"')) {
+        // 实时新闻听写：答案携带 {title, typed}，判题端回源校验标题在当前热榜中
+        let payload: { title?: string; typed?: string } = {};
+        try {
+          const p = JSON.parse(source || '{}');
+          const a = p?.[JSON.parse(test.stdin || '{}')?.itemId ?? ''];
+          const inner = typeof a === 'string' ? JSON.parse(a || '{}') : {};
+          payload = { title: inner.title ?? '', typed: inner.typed ?? '' };
+        } catch { /* 未作答 */ }
+        const r = await verifyLiveNewsAnswer(payload.typed ?? '', payload.title ?? '');
+        verdict = r.pass ? 'accepted' : 'wrong-answer';
+        if (verdict === 'accepted') passed++;
+        actual = `${r.pass ? '✓' : '✗'} ${r.note}`;
+      } else {
+        const r = checkEnglishItem(test.stdin, source);
+        verdict = r.pass ? 'accepted' : 'wrong-answer';
+        if (verdict === 'accepted') passed++;
+        actual = r.actual;
+      }
+      const cr: JudgeCaseResult = {
+        name: test.name,
+        hidden: Boolean(test.hidden),
+        verdict,
+        actual: test.hidden ? '' : actual,
         expected: test.hidden ? '' : test.expected,
         timeMs: 1,
       };

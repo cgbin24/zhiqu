@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
@@ -9,6 +9,7 @@ import { Send, Terminal, Trophy } from 'lucide-react';
 import { agentPreamble } from '@/data/agent-runtime';
 import { isTeamRuntime, teamPreamble } from '@/judge/team-preamble';
 import { CodeEditor } from '@/components/CodeEditor';
+import { EnglishExercise } from '@/components/EnglishExercise';
 import { TerminalSim } from '@/components/TerminalSim';
 import { ArkPreview } from '@/components/ArkPreview';
 import { Markdown } from '@/components/Markdown';
@@ -70,6 +71,15 @@ export function LevelPlay() {
   const course = level ? COURSE_MAP[level.lang] : undefined;
   const isAlgo = Boolean(level?.algo);
   const isLinux = level?.lang === 'linux';
+  /** 英语课：右侧面板是交互式练习引擎（替代代码编辑器），answers 存于 code(JSON) */
+  const isEng = level?.lang === 'english';
+  const engAnswers: Record<string, string> = useMemo(() => {
+    if (!isEng) return {};
+    try {
+      const p = JSON.parse(code || '{}');
+      return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
+    } catch { return {}; }
+  }, [isEng, code]);
 
   /** agentdev 关卡的沙箱前置：团队型 runtime 注入团队引擎，其余注入 Mock LLM */
   const agentRuntimePreamble = useCallback((rt: string | undefined): string | undefined => {
@@ -506,13 +516,14 @@ export function LevelPlay() {
                 ))}
               </div>
             )}
-            <button
+            {!isEng && (<button
               onClick={() => setSnippetOpen(true)}
               className="flex items-center gap-1 rounded-md border border-night-700 px-2 py-1 text-xs text-slate-400 hover:text-amber-300"
               title="代码片段速查（常用语法）"
             >
               <BookMarked size={12} /> 片段
             </button>
+            )}
             <button
               onClick={resetCode}
               className="flex items-center gap-1 rounded-md border border-night-700 px-2 py-1 text-xs text-slate-400 hover:text-slate-200"
@@ -521,13 +532,14 @@ export function LevelPlay() {
               <RotateCcw size={12} /> 重置
             </button>
             <div className="flex-1" />
-            <button
+            {!isEng && (<button
               onClick={doRun}
               disabled={running || submitting}
               className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-sm font-semibold text-sky-300 transition-colors hover:bg-sky-500/20 disabled:opacity-50"
             >
               {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} 运行
             </button>
+            )}
             <button
               onClick={doSubmit}
               disabled={running || submitting}
@@ -538,7 +550,7 @@ export function LevelPlay() {
             </button>
           </div>
 
-          <div className="h-[46vh] min-h-[320px] lg:h-[54vh]">
+          <div className={isEng ? 'min-h-[320px]' : 'h-[46vh] min-h-[320px] lg:h-[54vh]'}>
             {isLinux && linuxView === 'term' ? (
               <TerminalSim
                 key={level.id}
@@ -547,6 +559,14 @@ export function LevelPlay() {
                 onExport={(script) => { onCodeChange(script); setLinuxView('editor'); }}
                 className="h-full"
               />
+            ) : isEng ? (
+              <div className="h-full overflow-y-auto pr-1">
+                <EnglishExercise
+                  runtime={level.runtime ?? '{}'}
+                  answers={engAnswers}
+                  onAnswers={(o) => onCodeChange(JSON.stringify(o))}
+                />
+              </div>
             ) : (
               <CodeEditor value={code} language={execMonaco} onChange={onCodeChange} />
             )}
@@ -558,7 +578,7 @@ export function LevelPlay() {
             </div>
           )}
 
-          {level.lang !== 'collab' && level.lang !== 'git' && level.lang !== 'kb' && level.lang !== 'cron' && level.lang !== 'harmony' && (
+          {!isEng && level.lang !== 'collab' && level.lang !== 'git' && level.lang !== 'kb' && level.lang !== 'cron' && level.lang !== 'harmony' && (
             <details className="mt-3 rounded-xl border border-night-700 bg-night-900" open>
               <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-slate-400">
                 标准输入 stdin（点「运行」时喂给程序）

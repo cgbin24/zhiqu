@@ -193,6 +193,21 @@ git init
 git status
 `,
   },
+  {
+    id: 'english',
+    name: 'English',
+    tagline: '英语闯关：拼写 · 听说 · 阅读 · 翻译，一站式高效习得',
+    color: '#10b981',
+    gradient: 'from-emerald-500 to-teal-400',
+    monaco: 'plaintext',
+    fileName: 'answers.json',
+    executor: { provider: 'local' },
+    learnable: false,
+    template: `在自由模式里写英文，点「运行」查看文本分析（词数/句数/词汇标注）。
+
+Hello, this is my English playground.
+I want to practice a little every day.`,
+  },
 ];
 
 export const LANG_MAP: Record<LanguageId, LanguageDef> = Object.fromEntries(
@@ -434,6 +449,33 @@ export const HONGMENG_TRACK: CourseDef = {
   },
 };
 
+/** 英语闯关课：拼写/听说/阅读/翻译一站式，本地判题 + TTS 交互 */
+export const ENGLISH_TRACK: CourseDef = {
+  id: 'english',
+  name: '英语闯关',
+  tagline: '拼写 · 听说 · 阅读 · 翻译 —— 关卡式高效习得一门外语',
+  icon: '🌍',
+  color: '#10b981',
+  gradient: 'from-emerald-500 to-teal-400',
+  execLangs: ['english'],
+  moduleNames: {
+    basic: '词汇与拼写',
+    paradigm: '句型与表达',
+    advanced: '阅读与长难句',
+    tips: '听力与跟读',
+    best: '场景对话',
+    integration: '综合实战',
+  },
+  moduleSubtitles: {
+    basic: '高频词汇 · 带领拼写 · 听写入门',
+    paradigm: '核心句型 · 时态 · 短语配对',
+    advanced: '短文阅读 · 完形填空 · 长难句翻译',
+    tips: '听力精听 · 跟读朗读 · 数字时间',
+    best: '点餐问路面试 · 情景对话实战',
+    integration: '每日一句 · 实时新闻 · 毕业测验',
+  },
+};
+
 export const COURSES: CourseDef[] = [
   ...LEARNABLE_LANGS.map((l) => ({
     id: l.id as CourseId,
@@ -453,6 +495,7 @@ export const COURSES: CourseDef[] = [
   KB_TRACK,
   CRON_TRACK,
   HONGMENG_TRACK,
+  ENGLISH_TRACK,
 ];
 
 export const COURSE_MAP: Record<CourseId, CourseDef> = Object.fromEntries(
