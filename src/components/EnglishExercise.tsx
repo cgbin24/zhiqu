@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Lightbulb, Volume2 } from 'lucide-react';
+import { Lightbulb, Square, Volume2 } from 'lucide-react';
 import { SpeakButton } from './SpeakButton';
-import { speakSequence, speak as ttsSpeak } from '@/lib/tts';
+import { speakSequence, speak as ttsSpeak, stopSpeaking } from '@/lib/tts';
 import type { EngAnswers, EngItem, EngRuntime } from '@/data/english/types';
 import { boxDots, loadVocab, recordWordResult } from '@/data/english/vocab';
 import { gradeEngItem } from '@/judge/english-sim';
@@ -428,6 +428,7 @@ function ClozeItem({ item, value, onChange }: ClozeProps) {
 
 function DialogueItem({ item, value, onChange }: DialogueProps) {
   const [checked, setChecked] = useState<null | boolean>(null);
+  const [playingAll, setPlayingAll] = useState(false);
   const answers: string[] = useMemo(() => {
     try {
       const parsed = JSON.parse(value || '[]');
@@ -453,22 +454,34 @@ function DialogueItem({ item, value, onChange }: DialogueProps) {
     return result.replace(/___\d*___/g, '').trim();
   };
 
-  /** 播放完整对话：按顺序朗读全部台词（逐句等 onend 再播下一句） */
+  /** 播放完整对话：按顺序朗读全部台词（逐句等 onend 再播下一句）；再点一次停止 */
   const playAll = async () => {
+    if (playingAll) {
+      setPlayingAll(false);
+      stopSpeaking();
+      return;
+    }
+    setPlayingAll(true);
     const texts = item.lines.map((line) => speakText(line));
     await speakSequence(texts);
+    setPlayingAll(false);
   };
 
   return (
     <ItemShell item={item}>
-      <div className="mb-3 flex items-center justify-between">
-        <div className="rounded-xl bg-night-950/60 px-3 py-2 text-xs text-slate-400">场景：{item.sceneZh}</div>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="min-w-0 truncate rounded-xl bg-night-950/60 px-3 py-2 text-xs text-slate-400">场景：{item.sceneZh}</div>
         <button
           onClick={() => { void playAll(); }}
-          className="flex items-center gap-1.5 rounded-lg border border-quest-500/40 bg-quest-500/10 px-2.5 py-1 text-xs font-semibold text-quest-300 hover:bg-quest-500/20"
-          title="按顺序朗读完整对话"
+          className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+            playingAll
+              ? 'border-rose-500/50 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+              : 'border-quest-500/40 bg-quest-500/10 text-quest-300 hover:bg-quest-500/20'
+          }`}
+          title={playingAll ? '停止播放' : '按顺序朗读完整对话'}
         >
-          <Volume2 size={12} /> 播放完整对话
+          {playingAll ? <Square size={12} /> : <Volume2 size={12} />}
+          {playingAll ? '停止播放' : '播放完整对话'}
         </button>
       </div>
       <div className="space-y-3">
@@ -480,12 +493,17 @@ function DialogueItem({ item, value, onChange }: DialogueProps) {
           return (
             <div key={i} className={`flex ${isB ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[88%] rounded-2xl px-3 py-2 ${isB ? 'bg-quest-500/15 text-quest-100' : 'bg-night-800 text-slate-200'}`}>
-                <div className="mb-1 flex items-center gap-2">
+                <div className="mb-1 flex items-center gap-1.5">
                   <span className={`text-[10px] font-bold ${isB ? 'text-quest-400' : 'text-sky-400'}`}>{isB ? 'You' : 'Speaker'}</span>
-                  <button onClick={() => speak(speakText(line))} className="text-slate-400 hover:text-quest-300" title="朗读这句（含参考答案）">
-                    <Volume2 size={12} />
+                  <button
+                    onClick={() => speak(speakText(line))}
+                    className="-m-0.5 rounded-md p-1 text-slate-400 transition-colors hover:bg-quest-500/15 hover:text-quest-300"
+                    title="朗读这句（含参考答案）"
+                    aria-label={`朗读：${speakText(line)}`}
+                  >
+                    <Volume2 size={13} />
                   </button>
-                  <span className="text-[10px] text-slate-500">{line.zh}</span>
+                  <span className="min-w-0 flex-1 text-[10px] leading-snug text-slate-500">{line.zh}</span>
                 </div>
                 {line.blank ? (
                   <div className="flex flex-wrap items-center gap-2">
@@ -658,6 +676,9 @@ export function EnglishExercise({
   answers: EngAnswers;
   onAnswers: (next: EngAnswers) => void;
 }) {
+  // 离开练习页（切换关卡/退出）时停止一切朗读，避免声音残留
+  useEffect(() => () => { stopSpeaking(); }, []);
+
   const items: EngItem[] = useMemo(() => {
     try {
       const cfg: EngRuntime = JSON.parse(runtime || '{}');

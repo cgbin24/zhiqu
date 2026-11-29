@@ -191,6 +191,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Tailwind v4 preflight 将按钮光标还原为 default，全站恢复手型指针 */
+button:not(:disabled), [role='button']:not([aria-disabled='true']), summary, select {
+  cursor: pointer;
+}
+button:disabled, [aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
 body::before {
   content: '';
   position: fixed;

@@ -1,37 +1,37 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { speak as ttsSpeak } from '@/lib/tts';
 
 /**
- * 发音按钮组件 —— 统一使用高质量 TTS 引擎（src/lib/tts.ts）。
+ * 发音按钮组件 —— 统一使用 TTS 引擎（src/lib/tts.ts）。
  *
  * 引擎降级策略（由 tts.ts 内部处理）：
- * 1. StreamElements TTS API（自然人声 Brian/Amy/Emma）
- * 2. 浏览器 speechSynthesis（精确选择 en-US 高质量语音）
- * 3. Google Translate TTS（备用）
+ * 1. 百度翻译 TTS（国内直达，自然人声）
+ * 2. 有道词典 TTS（备用）
+ * 3. 浏览器 speechSynthesis（系统语音兜底）
  *
- * 本组件负责 UI 状态管理（speaking 动画 / 错误提示 / 不可用降级）。
+ * 本组件负责 UI 状态管理（speaking 动画 / 错误提示）。
  */
-
-type TTSMethod = 'local' | 'remote' | 'none';
 
 interface SpeakState {
   speaking: boolean;
-  method: TTSMethod;
   error: string | null;
 }
 
 export function useSpeak() {
-  const [state, setState] = useState<SpeakState>({ speaking: false, method: 'none', error: null });
+  const [state, setState] = useState<SpeakState>({ speaking: false, error: null });
+  // 调用序号：只有最新一次调用有权更新状态（旧调用被打断后的回调全部忽略）
+  const callRef = useRef(0);
 
   const speak = useCallback(async (text: string) => {
-    setState({ speaking: true, method: 'local', error: null });
+    const id = ++callRef.current;
+    setState({ speaking: true, error: null });
     const ok = await ttsSpeak(text, {
       rate: 0.9,
-      onEnd: () => setState({ speaking: false, method: 'local', error: null }),
+      onEnd: () => { if (id === callRef.current) setState({ speaking: false, error: null }); },
     });
-    if (!ok) {
-      setState({ speaking: false, method: 'none', error: '当前环境不支持语音朗读，请参考音标' });
+    if (!ok && id === callRef.current) {
+      setState({ speaking: false, error: '当前环境不支持语音朗读，请参考音标' });
     }
   }, []);
 
@@ -57,10 +57,9 @@ export function SpeakButton({ text, size = 'md' }: { text: string; size?: 'sm' |
             : 'border-quest-500/30 bg-quest-500/10 text-quest-400 hover:bg-quest-500/20'
         }`}
       >
-        {speaking ? <Volume2 size={iconSize} className="animate-pulse" /> : <Volume2 size={iconSize} />}
+        <Volume2 size={iconSize} className={speaking ? 'animate-pulse' : undefined} />
       </button>
-      {error && <span className="text-[10px] text-rose-400">{error}</span>}
+      {error && <span className="whitespace-nowrap text-[10px] text-rose-400">{error}</span>}
     </span>
   );
 }
-

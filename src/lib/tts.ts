@@ -1,41 +1,40 @@
 /**
- * 高质量 TTS 引擎 —— 五级策略 + 顺序队列 + 引擎记忆。
+ * 英语 TTS 引擎 —— 国内可直达的免费音频接口优先，简单可靠。
  *
- * 核心修复（本轮）：
- * - 移除 Audio 元素的 crossOrigin='anonymous'：Audio 播放跨域音频不需要 CORS 头，
-   加了反而导致服务器不发 CORS 头时音频加载直接失败（StreamElements/Google 全挂）
- * - speakBrowser 在无 en 语音包时立即返回 false（不再静默无效但返回 true）
- * - 移除 speakBrowser 的 30s 挂起兜底（正常路径 onend 会在合理时间内触发）
- * - 引擎记忆只在真正产生声音时才锁定（浏览器无语音包不锁定 browser）
+ * 端点优先级（全部无需 Key，Audio 元素直接播放跨域音频，不加 crossOrigin）：
+ * 1. 百度翻译 TTS —— 国内秒开，发音自然（首选）
+ * 2. 有道词典 TTS —— 备用英文朗读
+ * 3. 浏览器 speechSynthesis —— 系统语音兜底（等待异步 voices 加载）
  *
- * 引擎优先级（首次成功后自动锁定）：
- * 1. StreamElements TTS —— 自然人声（Brian/Amy/Emma），3s 启动超时
- * 2. 浏览器 speechSynthesis —— 有 en 语音包时使用
- * 3. Google Translate TTS —— 音频 URL 播放（不依赖系统语音包）
+ * 关键正确性约束：同一时刻只播一条；任何新播放先 stopAllAudio()（代际 +1 作废
+ * 旧回调）再取当前代际作为本条 seq —— 播放完成的 onended 用「当前代际 === seq」
+ * 判定成功。绝不能在取 seq 之后再 bump 代际，否则成功也会被误判为失败，
+ * 导致连环重试叠加播放（重复怪声/卡顿/误报不支持朗读）。
+ *
+ * 顺序队列（speakSequence）：行与行之间不 bump 代际；任何用户触发的 speak()
+ * 会 bump 并清除队列令牌，队列在下一行前检测到令牌失效立即终止。
  */
 
-export type TTSVoice = 'Brian' | 'Amy' | 'Emma';
-export type TTSEngine = 'se' | 'browser' | 'google';
-
 export interface SpeakOptions {
+  /** 语速 0.5 ~ 1.5（默认 0.9；音频端点的语速已折算进 URL 参数，勿再二次减速） */
   rate?: number;
-  voice?: TTSVoice;
   onEnd?: () => void;
-  /** 顺序模式：不打断前一句，等 onend 再返回（playAll 用） */
-  sequential?: boolean;
 }
 
 /* ---------------- 全局状态 ---------------- */
 
 let currentAudio: HTMLAudioElement | null = null;
-let preferredEngine: TTSEngine | null = null;
-let speakSeq = 0;
+/** 代际计数：任何 stop 都 +1，使旧播放的回调全部失效 */
+let generation = 0;
+/** 当前活动的顺序队列令牌；用户直接 speak() 时置 null 以打断队列 */
+let activeSequence: symbol | null = null;
 
 function stopAllAudio(): void {
-  speakSeq += 1;
+  generation += 1;
+  activeSequence = null;
   if (currentAudio) {
     currentAudio.pause();
-    currentAudio.src = '';
+    currentAudio.removeAttribute('src');
     currentAudio = null;
   }
   if (typeof speechSynthesis !== 'undefined') {
@@ -43,61 +42,83 @@ function stopAllAudio(): void {
   }
 }
 
-function nextSeq(): number {
-  speakSeq += 1;
-  return speakSeq;
+/* ---------------- 音频 TTS 端点 ---------------- */
+
+function baiduTTS(text: string, rate: number): string {
+  const spd = Math.max(1, Math.min(5, Math.round(rate * 3.33)));
+  return `https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(text)}&spd=${spd}&source=web`;
 }
 
-/* ---------------- 引擎 1：StreamElements TTS（自然人声） ---------------- */
-
-const SE_VOICES: Record<string, string> = { Brian: 'Brian', Amy: 'Amy', Emma: 'Emma' };
-
-function tryStreamElements(text: string, opts: SpeakOptions, seq: number): Promise<boolean> {
-  const voice = SE_VOICES[opts.voice ?? 'Brian'];
-  const url = `https://api.streamelements.com/kappa/v2/speech?voice=${voice}&text=${encodeURIComponent(text)}`;
-  return playAudioUrl(url, opts, seq, 3000);
+function youdaoTTS(text: string): string {
+  return `https://dict.youdao.com/dictvoice?type=2&audio=${encodeURIComponent(text)}`;
 }
 
-/* ---------------- 引擎 2：浏览器 speechSynthesis ---------------- */
-
-let cachedVoices: SpeechSynthesisVoice[] = [];
-
-function getEnVoices(): SpeechSynthesisVoice[] {
-  if (typeof speechSynthesis === 'undefined') return [];
-  if (cachedVoices.length === 0) cachedVoices = speechSynthesis.getVoices();
-  return cachedVoices.filter((v) => v.lang.startsWith('en'));
+/** 播放单个音频 URL。seq 为调用方代际；启动超时/加载错误视为端点不可用。 */
+function playAudioUrl(url: string, seq: number, startTimeoutMs: number): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    let audio: HTMLAudioElement;
+    try {
+      audio = new Audio();
+      audio.preload = 'auto';
+      audio.src = url;
+    } catch {
+      resolve(false);
+      return;
+    }
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(startTimer);
+      if (!ok) {
+        audio.pause();
+        audio.removeAttribute('src');
+      }
+      if (currentAudio === audio) currentAudio = null;
+      resolve(ok && generation === seq);
+    };
+    const startTimer = setTimeout(() => finish(false), startTimeoutMs);
+    audio.onplaying = () => clearTimeout(startTimer);
+    audio.onended = () => finish(true);
+    audio.onerror = () => finish(false);
+    currentAudio = audio;
+    audio.play().catch(() => finish(false));
+  });
 }
 
-function getBestEnVoice(): SpeechSynthesisVoice | null {
-  const en = getEnVoices();
-  if (en.length === 0) return null;
-  const qualityOrder = [
-    'Google US English', 'Microsoft Aria Online', 'Microsoft Jenny Online',
-    'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira', 'Samantha', 'Alex',
-  ];
-  for (const q of qualityOrder) {
-    const m = en.find((v) => v.name.includes(q));
-    if (m) return m;
-  }
-  return en[0];
+/* ---------------- 浏览器 speechSynthesis 兜底 ---------------- */
+
+function waitForVoices(timeout = 1500): Promise<boolean> {
+  if (typeof speechSynthesis === 'undefined') return Promise.resolve(false);
+  if (speechSynthesis.getVoices().length > 0) return Promise.resolve(true);
+  return new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => {
+      speechSynthesis.removeEventListener('voiceschanged', handler);
+      resolve(speechSynthesis.getVoices().length > 0);
+    }, timeout);
+    const handler = () => {
+      clearTimeout(timer);
+      speechSynthesis.removeEventListener('voiceschanged', handler);
+      resolve(speechSynthesis.getVoices().length > 0);
+    };
+    speechSynthesis.addEventListener('voiceschanged', handler);
+  });
 }
 
-function speakBrowser(text: string, opts: SpeakOptions, seq: number): Promise<boolean> {
+function speakBrowser(text: string, rate: number, seq: number): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     if (typeof speechSynthesis === 'undefined') { resolve(false); return; }
-    // 无英文语音包 → 立即返回 false，跳到音频 TTS（不要静默无效但返回 true）
-    const voice = getBestEnVoice();
-    if (!voice) { resolve(false); return; }
     try {
-      if (!opts.sequential) speechSynthesis.cancel();
+      const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
+      if (voices.length === 0) { resolve(false); return; }
+      const qualityOrder = ['Google US English', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira', 'Samantha', 'Alex'];
+      const voice = qualityOrder.map((q) => voices.find((v) => v.name.includes(q))).find(Boolean) ?? voices[0];
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'en-US';
-      utter.rate = opts.rate ?? 0.9;
-      utter.pitch = 1;
-      utter.volume = 1;
+      utter.rate = rate;
       utter.voice = voice;
-      utter.onend = () => { if (speakSeq === seq) { opts.onEnd?.(); resolve(true); } };
-      utter.onerror = () => { if (speakSeq === seq) resolve(false); };
+      utter.onend = () => resolve(generation === seq);
+      utter.onerror = () => resolve(false);
       speechSynthesis.speak(utter);
     } catch {
       resolve(false);
@@ -105,99 +126,66 @@ function speakBrowser(text: string, opts: SpeakOptions, seq: number): Promise<bo
   });
 }
 
-/* ---------------- 引擎 3：Google Translate TTS ---------------- */
+/* ---------------- 内部：按既定代际朗读一句（三轮降级） ---------------- */
 
-function speakGoogleTTS(text: string, opts: SpeakOptions, seq: number): Promise<boolean> {
-  const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=en&client=tw-ob`;
-  return playAudioUrl(url, opts, seq, 5000);
-}
+/** 不修改代际地播放一句；被打断（generation !== seq）或全部端点失败返回 false */
+async function speakAt(text: string, rate: number, seq: number, onEnd?: () => void): Promise<boolean> {
+  // 1) 百度翻译 TTS（国内最稳，8s 启动超时）
+  if (await playAudioUrl(baiduTTS(text, rate), seq, 8000)) { onEnd?.(); return true; }
+  if (generation !== seq) return false;
 
-/* ---------------- 音频播放工具（等 onend 才 resolve） ---------------- */
+  // 2) 有道词典 TTS（备用，5s 启动超时）
+  if (await playAudioUrl(youdaoTTS(text), seq, 5000)) { onEnd?.(); return true; }
+  if (generation !== seq) return false;
 
-/** 注意：不加 crossOrigin —— Audio 播放跨域音频不需要 CORS 头，
- *  加了反而导致服务器不发 CORS 头时音频加载直接失败 */
-function playAudioUrl(url: string, opts: SpeakOptions, seq: number, startTimeoutMs: number): Promise<boolean> {
-  return new Promise<boolean>((resolve) => {
-    try {
-      if (!opts.sequential) stopAllAudio();
-      const audio = new Audio(url);
-      audio.playbackRate = opts.rate ?? 0.9;
-      currentAudio = audio;
-      let started = false;
-      const startTimer = setTimeout(() => {
-        if (!started) { audio.pause(); resolve(false); }
-      }, startTimeoutMs);
-      audio.onplaying = () => { started = true; clearTimeout(startTimer); };
-      audio.onended = () => {
-        clearTimeout(startTimer);
-        if (speakSeq === seq) { currentAudio = null; opts.onEnd?.(); resolve(true); }
-      };
-      audio.onerror = () => { clearTimeout(startTimer); resolve(false); };
-      audio.play().catch(() => { clearTimeout(startTimer); resolve(false); });
-    } catch {
-      resolve(false);
-    }
-  });
-}
-
-/* ---------------- 语音列表监听 ---------------- */
-
-if (typeof speechSynthesis !== 'undefined') {
-  speechSynthesis.addEventListener?.('voiceschanged', () => { cachedVoices = speechSynthesis.getVoices(); });
-  setTimeout(() => { cachedVoices = speechSynthesis.getVoices(); }, 500);
+  // 3) 浏览器 speechSynthesis（等待 voices 异步加载后兜底）
+  if (await waitForVoices(1500)) {
+    const browser = await speakBrowser(text, rate, seq);
+    if (browser) { onEnd?.(); return true; }
+  }
+  return false;
 }
 
 /* ---------------- 对外接口 ---------------- */
 
-/** 浏览器是否有可用的英文语音包 */
-export function browserHasEnVoice(): boolean {
-  return getEnVoices().length > 0;
-}
-
-/** 朗读英文文本（自动选择最佳可用引擎，支持顺序队列模式） */
+/** 朗读英文文本 —— 百度 TTS 首选，有道备用，浏览器系统语音兜底 */
 export async function speak(text: string, opts: SpeakOptions = {}): Promise<boolean> {
-  const seq = nextSeq();
-  if (!opts.sequential) stopAllAudio();
+  const clean = text.trim();
+  stopAllAudio(); // 打断一切（含顺序队列）并 bump 代际
+  if (!clean) { opts.onEnd?.(); return false; }
+  const rate = Math.max(0.5, Math.min(1.5, opts.rate ?? 0.9));
 
-  // 引擎记忆：首次成功后锁定，后续不再尝试已失败的引擎
-  const engine: TTSEngine | null = preferredEngine;
-  if (engine === 'browser' && browserHasEnVoice()) {
-    return speakBrowser(text, opts, seq);
+  const seq = generation;
+  const ok = await speakAt(clean, rate, seq, opts.onEnd);
+  if (!ok && generation === seq) {
+    // 仅在未被新请求打断时清理残留状态
+    stopAllAudio();
   }
-
-  // 尝试 StreamElements（自然人声，仅首次尝试 —— 3s 超时后记住失败）
-  if (engine === null || engine === 'se') {
-    const se = await tryStreamElements(text, opts, seq);
-    if (se) { preferredEngine = 'se'; return true; }
-    // SE 失败 → 不立即锁定，继续尝试后续引擎
-  }
-
-  // 浏览器 speechSynthesis（有英文语音包时使用）
-  if (browserHasEnVoice()) {
-    const browser = await speakBrowser(text, opts, seq);
-    if (browser) { preferredEngine = 'browser'; return true; }
-  }
-
-  // Google TTS 兜底（音频 URL 播放，不依赖系统语音包，任何环境都能出声）
-  preferredEngine = 'google';
-  return speakGoogleTTS(text, opts, seq);
+  return ok;
 }
 
-/** 顺序播放多句（playAll 用）：逐句等待朗读结束后再播下一句 */
+/** 顺序播放多句（播放完整对话用）：逐句等 onend 再播下一句。
+ *  期间任何用户触发的 speak()/stopSpeaking() 会令队列立即终止；
+ *  某一句所有端点都失败时整体终止（避免长时间空等）。 */
 export async function speakSequence(texts: string[], opts: SpeakOptions = {}): Promise<void> {
-  for (const text of texts) {
-    await speak(text, { ...opts, sequential: true });
-    // 句间短暂停顿，模拟对话节奏
+  const cleanTexts = texts.map((t) => t.trim()).filter(Boolean);
+  stopAllAudio();
+  const token = Symbol('sequence');
+  activeSequence = token;
+  const rate = Math.max(0.5, Math.min(1.5, opts.rate ?? 0.9));
+
+  for (const text of cleanTexts) {
+    if (activeSequence !== token) break; // 令牌失效 → 用户打断
+    const seq = generation;
+    const played = await speakAt(text, rate, seq, opts.onEnd);
+    if (!played && activeSequence === token) break; // 环境无法朗读 → 终止队列
+    if (activeSequence !== token) break;
     await new Promise((r) => setTimeout(r, 300));
   }
+  if (activeSequence === token) activeSequence = null;
 }
 
-/** 停止所有朗读 */
+/** 停止所有朗读（含顺序队列） */
 export function stopSpeaking(): void {
   stopAllAudio();
-}
-
-/** 检查是否有可用语音引擎 */
-export function isSpeechAvailable(): boolean {
-  return true;
 }
