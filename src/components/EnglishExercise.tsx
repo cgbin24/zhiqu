@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lightbulb, Volume2 } from 'lucide-react';
 import { SpeakButton } from './SpeakButton';
-import { speak as ttsSpeak } from '@/lib/tts';
+import { speakSequence, speak as ttsSpeak } from '@/lib/tts';
 import type { EngAnswers, EngItem, EngRuntime } from '@/data/english/types';
 import { boxDots, loadVocab, recordWordResult } from '@/data/english/vocab';
 import { gradeEngItem } from '@/judge/english-sim';
@@ -453,12 +453,10 @@ function DialogueItem({ item, value, onChange }: DialogueProps) {
     return result.replace(/___\d*___/g, '').trim();
   };
 
-  /** 播放完整对话：按顺序朗读全部台词 */
+  /** 播放完整对话：按顺序朗读全部台词（逐句等 onend 再播下一句） */
   const playAll = async () => {
-    for (const line of item.lines) {
-      await speak(speakText(line));
-      await new Promise((r) => setTimeout(r, 400));
-    }
+    const texts = item.lines.map((line) => speakText(line));
+    await speakSequence(texts);
   };
 
   return (
