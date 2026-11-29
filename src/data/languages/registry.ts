@@ -467,12 +467,12 @@ export const ENGLISH_TRACK: CourseDef = {
     integration: '综合毕业挑战',
   },
   moduleSubtitles: {
-    basic: '打招呼 · 咖啡馆 · 问路 · 日常作息',
-    paradigm: '餐厅 · 购物 · 闲聊 · 制定计划',
-    advanced: '短文阅读 · 长难句翻译 · 观点表达',
-    tips: '数字时间 · 问答反应 · 影子跟读 · 新闻听力',
-    best: '面试 · 邮件沟通 · 旅行入住 · 文化交流',
-    integration: '每日一句 · 实时新闻 · 综合测验 · 毕业',
+    basic: '打招呼 · 咖啡馆 · 问路 · 作息 · 打电话 · 打车',
+    paradigm: '餐厅 · 购物 · 闲聊 · 计划 · 看病 · 邻里',
+    advanced: '通知阅读 · 长难句 · 生活应用句翻译',
+    tips: '数字时间 · 问答反应 · 听力选择 · 机场 · 线上生活',
+    best: '面试 · 邮件 · 酒店 · 文化 · 会议 · 远程办公',
+    integration: '每日一句 · 实时新闻 · 机场全流程 · 毕业终章',
   },
 };
 

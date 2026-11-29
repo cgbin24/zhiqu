@@ -165,6 +165,62 @@ export const EN_BASIC: Level[] = [
     ],
     ['get up = 起床（不等于 wake up 醒来）', 'It takes + 时间 = 花多长时间', 'have dinner = 吃晚饭（三餐都用 have）'],
   ),
+  mk('basic', 5, 'en-basic-5', '打电话与预约', 2, 20,
+    ['学会电话常用表达', '完成一段电话预约对话', '掌握留言与回电表达'],
+    `## 场景：打电话预约牙医
+
+电话英语是纯听力的实战——看不到表情和手势，全靠耳朵和礼貌用语。**Hold on**（稍等）和 **leave a message**（留言）是接打电话的两大高频句。`,
+    `先拼写关键词，再完成电话预约对话，最后听写巩固。`,
+    [
+      spell({ word: 'call', phonetic: '/kɔːl/', zh: '打电话；呼叫', example: 'I will call you later.', exampleZh: '我稍后打给你。' }),
+      spell({ word: 'message', phonetic: '/ˈmesɪdʒ/', zh: '消息；留言', example: 'Leave a message after the beep.', exampleZh: '嘀声后请留言。' }),
+      match('en-basic-5-m1', '配对：电话用语', [
+        ['hold on', '稍等'], ['leave a message', '留言'], ['call back', '回电'], ['hang up', '挂断'],
+      ]),
+      dialogue('en-basic-5-d1', '对话：电话预约牙医', '场景：你打电话给牙医诊所预约', [
+        { who: 'A', en: 'Good morning, Sunny Dental. How can I help you?', zh: '早上好，阳光牙科。有什么可以帮您？' },
+        { who: 'B', en: 'Hi, I would like to ___1___ an appointment.', zh: '你好，我想预约一次就诊。', blank: { accept: ['book', 'make'] } },
+        { who: 'A', en: 'Sure. How about Tuesday at three?', zh: '好的。周二三点怎么样？' },
+        { who: 'B', en: '___2___ works for me.', zh: '那个时间我可以。', blank: { accept: ['that time', 'tuesday', 'sure'] } },
+        { who: 'A', en: 'May I have your ___3___, please?', zh: '请问您的姓名？', blank: { accept: ['name'] } },
+        { who: 'B', en: 'It is Li Ming.', zh: '李明。' },
+        { who: 'A', en: 'OK, see you on Tuesday!', zh: '好的，周二见！' },
+      ]),
+      readaloud('en-basic-5-r1', '跟读：礼貌找人', 'Could I speak to Mr. Wang, please?', '请问能请王先生接电话吗？', ['Could I speak to', 'Mr. Wang', 'please']),
+      dictation('en-basic-5-dt1', 'I will call you back in five minutes.', '我五分钟后给你回电。'),
+      choice('en-basic-5-c1', '选择：Hold on, please. 什么意思？', 'What does "Hold on, please" mean on the phone?', ['请挂断', '请稍等', '请留言'], 1),
+      choice('en-basic-5-c2', '选择：Would you like to leave a message? 怎么回应最好？', 'How do you BEST answer "Would you like to leave a message?"', ['Yes, please tell her I called.', 'I am fine, thanks.', 'See you later!'], 0),
+    ],
+    ['Hold on = 稍等（别挂）', 'book an appointment = 预约（book 也能当动词）', 'That time works for me = 那个时间我可以'],
+  ),
+  mk('basic', 6, 'en-basic-6', '打车出行', 2, 20,
+    ['学会打车全流程英语', '完成一段打车去机场对话', '掌握车费与收据表达'],
+    `## 场景：打车赶飞机
+
+出租车里语速快、路线描述多——**Turn left/right**（左转/右转）、**fare**（车费）、**receipt**（收据）是三件套。`,
+    `先拼写关键词，然后完成打车对话。`,
+    [
+      spell({ word: 'driver', phonetic: '/ˈdraɪvər/', zh: '司机', example: 'The driver knows the way.', exampleZh: '司机认识路。' }),
+      spell({ word: 'change', phonetic: '/tʃeɪndʒ/', zh: '零钱；找零', example: 'Here is your change.', exampleZh: '这是您的找零。' }),
+      match('en-basic-6-m1', '配对：打车用语', [
+        ['get in', '上车'], ['fare', '车费'], ['receipt', '收据'], ['traffic', '交通'],
+      ]),
+      dialogue('en-basic-6-d1', '对话：打车去机场', '场景：你在路边打车赶飞机', [
+        { who: 'B', en: 'Hi, could you take me to the ___1___?', zh: '你好，能带我去机场吗？', blank: { accept: ['airport'] } },
+        { who: 'A', en: 'Sure! Get in, please.', zh: '当然！请上车。' },
+        { who: 'B', en: 'Could you drive a bit ___2___? I am in a hurry.', zh: '能开快一点吗？我赶时间。', blank: { accept: ['faster', 'faster than that'] } },
+        { who: 'A', en: 'No problem. It takes about twenty minutes.', zh: '没问题。大约二十分钟。' },
+        { who: 'B', en: 'How much is the ___3___?', zh: '车费多少？', blank: { accept: ['fare'] } },
+        { who: 'A', en: 'Thirty dollars.', zh: '三十美元。' },
+        { who: 'B', en: 'Here you are. Could I have a ___4___?', zh: '给你。能给我一张收据吗？', blank: { accept: ['receipt'] } },
+      ]),
+      dictation('en-basic-6-dt1', 'Please turn left at the next street.', '请在下一条街左转。'),
+      readaloud('en-basic-6-r1', '跟读：说明目的地', 'Could you take me to the airport, please?', '请带我去机场，好吗？', ['Could you take me', 'to the airport', 'please']),
+      choice('en-basic-6-c1', '选择：fare 什么意思？', 'What does "fare" mean in a taxi?', ['车费', '公平', '遥远的'], 0),
+      choice('en-basic-6-c2', '选择：Here is your change. 什么意思？', 'What does "Here is your change" mean?', ['这是找零', '这是车费', '请换一下'], 0),
+    ],
+    ['take me to… = 带我去…', 'in a hurry = 赶时间', 'Could I have a receipt? = 能给我收据吗'],
+  ),
 ];
 
 /* ================= 模块二：日常对话进阶 ================= */
@@ -292,6 +348,61 @@ export const EN_PARADIGM: Level[] = [
       readaloud('en-paradigm-4-r1', '跟读：提出邀约', 'How about Saturday at two pm?', '周六下午两点怎么样？', ['How about', 'Saturday', 'at two pm']),
     ],
     ['I would love to! = 热情接受邀请', '… works for me = 我可以/我方便', 'How about…? = 提议（后面接名词或动名词）'],
+  ),
+  mk('paradigm', 5, 'en-paradigm-5', '看病就医 · 描述不舒服', 2, 25,
+    ['学会向医生描述症状', '完成一段完整的看病对话', '掌握吃药医嘱表达'],
+    `## 场景：在国外看医生
+
+看病英语最怕说不清症状：**I have a fever**（我发烧）、**My head hurts**（头疼）——句型简单但救命。医嘱 **take medicine twice a day** 必须听懂。`,
+    `先拼写症状词汇，然后完成看病对话。`,
+    [
+      spell({ word: 'fever', phonetic: '/ˈfiːvər/', zh: '发烧', example: 'I have a fever.', exampleZh: '我发烧了。' }),
+      spell({ word: 'medicine', phonetic: '/ˈmedsn/', zh: '药', example: 'Take the medicine twice a day.', exampleZh: '一天吃两次药。' }),
+      match('en-paradigm-5-m1', '配对：就医用语', [
+        ['headache', '头疼'], ['a cold', '感冒'], ['take medicine', '吃药'], ['get better', '好起来'],
+      ]),
+      dialogue('en-paradigm-5-d1', '对话：在诊所看医生', '场景：你不舒服，去看医生', [
+        { who: 'A', en: 'What seems to be the problem?', zh: '哪里不舒服？' },
+        { who: 'B', en: 'I have a ___1___ and my head hurts.', zh: '我发烧，头也疼。', blank: { accept: ['fever', 'temperature'] } },
+        { who: 'A', en: 'When did it start?', zh: '什么时候开始的？' },
+        { who: 'B', en: 'Two days ago.', zh: '两天前。' },
+        { who: 'A', en: 'You have a cold. Take this ___2___ twice a day.', zh: '你感冒了。这药一天吃两次。', blank: { accept: ['medicine'] } },
+        { who: 'B', en: 'Thank you, doctor.', zh: '谢谢医生。' },
+        { who: 'A', en: 'Drink more water and you will ___3___ soon.', zh: '多喝水，很快就会好起来。', blank: { accept: ['get better', 'be better', 'feel better'] } },
+      ]),
+      dictation('en-paradigm-5-dt1', 'Take the medicine twice a day.', '一天吃两次药。'),
+      readaloud('en-paradigm-5-r1', '跟读：描述症状', 'I have a headache and a fever.', '我头疼还发烧。', ['I have', 'a headache', 'and a fever']),
+      choice('en-paradigm-5-c1', '选择：I have a cold. 什么意思？', 'What does "I have a cold" mean?', ['我感冒了', '我很冷', '我着凉了'], 0),
+      choice('en-paradigm-5-c2', '选择：Take this medicine twice a day. 什么意思？', 'What does "Take this medicine twice a day" mean?', ['一天吃两次药', '买两种药', '两周后复查'], 0),
+    ],
+    ['What seems to be the problem? = 医生开场万能句', 'I have a + 症状 = 描述不舒服（a cold/a fever/a headache）', 'twice a day = 一天两次（three times a day 一天三次）'],
+  ),
+  mk('paradigm', 6, 'en-paradigm-6', '邻里与社区 · 新邻居见面', 3, 25,
+    ['学会与邻居寒暄', '完成一段邻里互动对话', '掌握社区生活词汇'],
+    `## 场景：搬进新公寓遇见邻居
+
+社区英语是"住得舒心"的关键：打招呼、问设施（**laundry room** 洗衣房）、帮忙转交包裹（**package**）——小事里全是礼貌。`,
+    `完成拼写与对话，学会和邻居自然相处。`,
+    [
+      spell({ word: 'neighbor', phonetic: '/ˈneɪbər/', zh: '邻居', example: 'My neighbor is very kind.', exampleZh: '我的邻居非常友善。' }),
+      match('en-paradigm-6-m1', '配对：社区词汇', [
+        ['package', '包裹'], ['elevator', '电梯'], ['laundry room', '洗衣房'], ['moved in', '搬进来'],
+      ]),
+      dialogue('en-paradigm-6-d1', '对话：认识新邻居', '场景：你刚搬进新公寓，遇见隔壁邻居', [
+        { who: 'B', en: 'Hi! I just ___1___ in next door. I am Li Ming.', zh: '你好！我刚搬到隔壁，我是李明。', blank: { accept: ['moved'] } },
+        { who: 'A', en: 'Welcome to the building! I am Sara.', zh: '欢迎入住这栋楼！我是 Sara。' },
+        { who: 'B', en: 'Thanks! Is there a ___2___ room in the building?', zh: '谢谢！楼里有洗衣房吗？', blank: { accept: ['laundry'] } },
+        { who: 'A', en: 'Yes, on the first floor.', zh: '有，在一楼。' },
+        { who: 'B', en: 'Great. By the way, I got a ___3___ for you by mistake.', zh: '太好了。对了，我错收到了一个你的包裹。', blank: { accept: ['package'] } },
+        { who: 'A', en: 'Oh, thank you so much!', zh: '哦，太感谢了！' },
+      ]),
+      dictation('en-paradigm-6-dt1', 'Welcome to the neighborhood!', '欢迎来到这个社区！'),
+      readaloud('en-paradigm-6-r1', '跟读：自我介绍', 'I just moved in next door.', '我刚搬到隔壁。', ['I just', 'moved in', 'next door']),
+      choice('en-paradigm-6-c1', '选择：neighbor 什么意思？', 'What does "neighbor" mean?', ['邻居', '夜晚', '轻声的'], 0),
+      choice('en-paradigm-6-c2', '选择：I got a package for you by mistake. 什么意思？', 'What does "I got a package for you by mistake" mean?', ['错收到了你的包裹', '给你买了个包裹', '包裹寄丢了'], 0),
+      daily('en-paradigm-6-daily', EN_DAILY[13].en, EN_DAILY[13].zh, EN_DAILY[13].phrases),
+    ],
+    ['moved in = 搬进来（move in 名词化：move-in day 搬家日）', 'by the way = 顺便说一句', 'by mistake = 无意中/错拿'],
   ),
 ];
 
@@ -442,6 +553,73 @@ export const EN_ADVANCED: Level[] = [
     ],
     ['被动语态的标志是 be + 过去分词', 'guess … from the context = 从上下文猜', 'the way 后面省略了 that 的定语从句'],
   ),
+  mk('advanced', 5, 'en-advanced-5', '实用阅读 · 通知与公告', 3, 30,
+    ['读懂真实英文通知', '提取通知中的关键信息', '完成通知主题翻译'],
+    `## 实用阅读：通知里的"信息点"
+
+真实生活中的英文通知（图书馆开放时间、租借规则）信息密度高。读通知抓三样：**时间**、**限制**、**怎么办**（how to）。`,
+    `阅读图书馆通知文章，完成理解题与实用翻译。`,
+    [
+      spell({ word: 'borrow', phonetic: '/ˈbɑːroʊ/', zh: '借入', example: 'Books can be borrowed for three weeks.', exampleZh: '书籍可借三周。' }),
+      spell({ word: 'member', phonetic: '/ˈmembər/', zh: '会员', example: 'Members enjoy free drinks.', exampleZh: '会员享受免费饮品。' }),
+      article('en-advanced-5-art', '文章阅读：Library Notice', 'Library Notice: New Weekend Hours', '图书馆通知：新的周末开放时间',
+        [
+          { en: 'Starting next month, the city library will open at nine on weekends — two hours earlier than before. The reading rooms will stay open until eight in the evening. Students are welcome to study here all day.', zh: '从下个月起，市图书馆周末将提前到九点开门——比原来早两小时。阅览室晚间开放至八点。欢迎学生全天在此自习。' },
+          { en: 'To use a study room, please book online with your library card. Each student may book up to two hours a day, and group study rooms need three or more people. Books can be borrowed for up to three weeks.', zh: '使用自习室请用借书证在线预约。每人每天最多预约两小时，小组自习室需三人及以上。书籍最多可借三周。' },
+          { en: 'A small coffee corner will open on the first floor next month. Drinks are free for members during the first week. Come and enjoy reading with a cup of coffee!', zh: '下个月一楼将开放小型咖啡角。开业首周会员饮品免费。欢迎来边喝咖啡边阅读！' },
+        ],
+        [
+          { w: 'book', zh: '预约（动词）' }, { w: 'borrow', zh: '借入' }, { w: 'up to', zh: '最多至' }, { w: 'member', zh: '会员' },
+        ],
+        [
+          { q: 'When will the library open on weekends?', options: ['At nine', 'At eight', 'At noon'], answer: 0 },
+          { q: 'How long can each student book a study room per day?', options: ['Two hours', 'Three weeks', 'All weekend'], answer: 0 },
+          { q: 'What is free for members in the first week?', options: ['Coffee drinks', 'Library cards', 'All books'], answer: 0 },
+        ]),
+      dictation('en-advanced-5-d1', 'The library opens at nine on weekends.', '图书馆周末九点开门。'),
+      readaloud('en-advanced-5-r1', '跟读：借阅规则', 'Books can be borrowed for up to three weeks.', '书籍最多可借三周。', ['Books', 'can be borrowed', 'for up to three weeks']),
+      choice('en-advanced-5-c1', '理解题：book 在通知里是什么意思？', 'In the notice, what does "book" mean in "book online"?', ['书', '预约', '书店'], 1),
+      translate('en-advanced-5-t1', '翻译：自习室需要在线预约。', 'Study rooms need to be booked online.', '自习室需要在线预约。',
+        [{ label: '主语', text: 'Study rooms' }, { label: '被动语态', text: 'need to be booked online' }],
+        [['book', 'booked', 'reserve'], ['online']]),
+      translate('en-advanced-5-t2', '翻译：每本书最多可以借三个星期。', 'Each book can be borrowed for up to three weeks.', '每本书最多可以借三个星期。',
+        [{ label: '主语', text: 'Each book' }, { label: '被动+上限', text: 'can be borrowed for up to three weeks' }],
+        [['borrow'], ['three weeks']]),
+    ],
+    ['book 除了"书"还常作动词"预约"（book a room）', 'up to + 数字 = 最多至（up to two hours）', '通知类文章先找时间与限制信息'],
+  ),
+  mk('advanced', 6, 'en-advanced-6', '翻译实战 · 生活应用句', 4, 30,
+    ['翻译 5 句高频生活句型', '掌握 Would you like / Could you 应用', '积累口语化表达'],
+    `## 翻译实战：把中文生活句说出英语味
+
+日常沟通都是短句：问路、改会议、AA 制、让座。这些句型在课本里少见，却是真实世界最高频的表达。`,
+    `完成 5 句生活应用翻译，读熟记牢。`,
+    [
+      spell({ word: 'seat', phonetic: '/siːt/', zh: '座位', example: 'Is this seat taken?', exampleZh: '这个座位有人吗？' }),
+      spell({ word: 'bill', phonetic: '/bɪl/', zh: '账单', example: 'Let us split the bill.', exampleZh: '我们 AA 吧。' }),
+      match('en-advanced-6-m1', '配对：生活高频表达', [
+        ['split the bill', 'AA 分账'], ['near here', '这附近'], ['move the meeting', '改会议时间'], ['send a photo', '发照片'],
+      ]),
+      translate('en-advanced-6-t1', '翻译：请问这附近有地铁站吗？', 'Excuse me, is there a subway station near here?', '请问这附近有地铁站吗？',
+        [{ label: '礼貌开场', text: 'Excuse me' }, { label: 'there be 句型', text: 'is there a subway station near here' }],
+        [['subway', 'underground'], ['near'], ['station']]),
+      translate('en-advanced-6-t2', '翻译：我想把会议改到明天下午。', 'I would like to move the meeting to tomorrow afternoon.', '我想把会议改到明天下午。',
+        [{ label: '礼貌意愿', text: 'I would like to' }, { label: '动宾', text: 'move the meeting to tomorrow afternoon' }],
+        [['move', 'change'], ['meeting'], ['tomorrow']]),
+      translate('en-advanced-6-t3', '翻译：请把账单分成三份。', 'Please split the bill into three.', '请把账单分成三份。',
+        [{ label: '祈使句', text: 'Please split the bill' }, { label: '成分', text: 'into three' }],
+        [['split', 'divide', 'share'], ['bill']]),
+      translate('en-advanced-6-t4', '翻译：这个座位有人吗？', 'Is this seat taken?', '这个座位有人吗？',
+        [{ label: '主语', text: 'this seat' }, { label: '被动问句', text: 'Is … taken' }],
+        [['seat'], ['taken']]),
+      translate('en-advanced-6-t5', '翻译：你能把这张照片发给我吗？', 'Could you send this photo to me?', '你能把这张照片发给我吗？',
+        [{ label: '礼貌请求', text: 'Could you' }, { label: '动宾', text: 'send this photo to me' }],
+        [['send', 'share'], ['photo', 'picture']]),
+      readaloud('en-advanced-6-r1', '跟读：问座位', 'Is this seat taken?', '这个座位有人吗？', ['Is this seat', 'taken']),
+      choice('en-advanced-6-c1', '理解题：Is this seat taken? 用在哪？', 'When do you say "Is this seat taken?"', ['问座位是否有人', '问时间', '问价格'], 0),
+    ],
+    ['Would you like to… = 我想…（礼貌意愿）', 'Could you…? = 能不能帮我…（礼貌请求）', 'Is this seat taken? = 座位有人吗（taken 表示"被占用"）'],
+  ),
 ];
 
 /* ================= 模块四：听力特训营 ================= */
@@ -522,6 +700,45 @@ export const EN_TIPS: Level[] = [
       choice('en-tips-4-c1', '听力理解', '🔊 "Could you say that again more slowly?" 用于什么场景？', ['没听清，请对方重复', '询问价格', '结束对话'], 0),
     ],
     ['order a cup of coffee = 点一杯咖啡', 'near = 在…附近', 'Could you say that again? 是听力求助万能句'],
+  ),
+  mk('tips', 5, 'en-tips-5', '场景听力 · 机场与车站', 3, 25,
+    ['听懂机场/车站广播关键句', '掌握出行标识词汇', '完成 4 条出行听写'],
+    `## 场景听力：广播与播报
+
+机场车站广播语速快、含数字多：**gate 12**（登机口）、**platform 3**（站台）、**boards at**（登机开始）。抓住"数字 + 地点"就抓住了全部关键信息。`,
+    `点 🔊 听播报句子，听写完整句子。`,
+    [
+      spell({ word: 'fasten', phonetic: '/ˈfæsn/', zh: '系紧', example: 'Fasten your seat belt, please.', exampleZh: '请系好安全带。' }),
+      match('en-tips-5-m1', '配对：出行标识', [
+        ['gate', '登机口'], ['platform', '站台'], ['boarding', '登机'], ['luggage', '行李'],
+      ]),
+      dictation('en-tips-5-d1', 'Flight CA883 boards at gate twelve.', 'CA883 航班在 12 号登机口登机。'),
+      dictation('en-tips-5-d2', 'The train to London leaves from platform three.', '去伦敦的火车从 3 号站台出发。'),
+      dictation('en-tips-5-d3', 'Please fasten your seat belt before takeoff.', '起飞前请系好安全带。'),
+      dictation('en-tips-5-d4', 'Your luggage is over the weight limit.', '您的行李超过重量限制了。'),
+      choice('en-tips-5-q1', '听力理解', '🔊 听录音选译文', ['行李超重了', '行李丢了', '行李到了'], 0, 'Your luggage is over the weight limit.'),
+      choice('en-tips-5-q2', '理解题：Gate 12 在机场指什么？', 'What is "Gate 12" at an airport?', ['登机口', '大门', '出口'], 0),
+    ],
+    ['gate + 数字 = 登机口', 'platform + 数字 = 火车站台', 'boards at + 时间 = 开始登机'],
+  ),
+  mk('tips', 6, 'en-tips-6', '听写挑战 · 数字时代日常', 3, 25,
+    ['听写 4 个数字生活句子', '掌握科技日常词汇', '跟读巩固'],
+    `## 听力升级：线上生活的表达
+
+线上会议、发链接、手机没电——数字时代的英语每天都在发生。**mute**（静音）、**link**（链接）是线上沟通基本词。`,
+    `点 🔊 听句子，听写完整句子，最后跟读。`,
+    [
+      match('en-tips-6-m1', '配对：时代热词', [
+        ['link', '链接'], ['mute', '静音'], ['battery', '电池'], ['download', '下载'],
+      ]),
+      dictation('en-tips-6-d1', 'I will send you the link after the meeting.', '会后我把链接发给你。'),
+      dictation('en-tips-6-d2', 'My phone battery dies too quickly.', '我手机电池掉电太快了。'),
+      dictation('en-tips-6-d3', 'Please mute your microphone during the call.', '通话期间请静音麦克风。'),
+      dictation('en-tips-6-d4', 'The video call starts at eight tonight.', '视频会议今晚八点开始。'),
+      choice('en-tips-6-q1', '听力理解', '🔊 听录音选译文', ['请开麦说话', '请静音麦克风', '请关掉视频'], 1, 'Please mute your microphone during the call.'),
+      readaloud('en-tips-6-r1', '跟读：会后发链接', 'I will send you the link after the meeting.', '会后我把链接发给你。', ['I will send you', 'the link', 'after the meeting']),
+    ],
+    ['mute your microphone = 静音麦克风（unmute = 取消静音）', 'send you the link = 发链接给你', 'battery dies = 电池没电（口语说法）'],
   ),
 ];
 
@@ -649,6 +866,61 @@ export const EN_BEST: Level[] = [
     ],
     ['festival = 节日（Spring Festival = 春节）', 'red envelope = 红包', 'the most important + 名词 = 最重要的…'],
   ),
+  mk('best', 5, 'en-best-5', '会议英语 · 线上周会', 3, 30,
+    ['掌握会议开场与议程表达', '完成一段线上会议对话', '学会 screen sharing 表达'],
+    `## 场景：参加一场线上周会
+
+线上会议三件套：**start the meeting**（开会）、**agenda**（议程）、**share my screen**（共享屏幕）。听得懂 wrap up（收尾）才知道会议何时结束。`,
+    `先学关键表达，然后完成线上会议对话。`,
+    [
+      spell({ word: 'agenda', phonetic: '/əˈdʒendə/', zh: '议程', example: 'The agenda has three items.', exampleZh: '议程有三项。' }),
+      spell({ word: 'screen', phonetic: '/skriːn/', zh: '屏幕', example: 'Can everyone see my screen?', exampleZh: '大家能看到我的屏幕吗？' }),
+      match('en-best-5-m1', '配对：会议用语', [
+        ['share my screen', '共享屏幕'], ['take notes', '记笔记'], ['wrap up', '收尾'], ['item', '议题'],
+      ]),
+      dialogue('en-best-5-d1', '对话：线上周会', '场景：你参加团队的线上周会', [
+        { who: 'A', en: 'Good morning, everyone. Let us ___1___ the meeting.', zh: '大家早上好，我们开始开会。', blank: { accept: ['start', 'begin'] } },
+        { who: 'B', en: 'First, the ___2___ has three items today.', zh: '首先，今天的议程有三项。', blank: { accept: ['agenda'] } },
+        { who: 'A', en: 'I will share my ___3___. Can everyone see it?', zh: '我来共享屏幕，大家能看到吗？', blank: { accept: ['screen'] } },
+        { who: 'A', en: 'Yes, we can.', zh: '能看到。' },
+        { who: 'A', en: 'Great. Let us talk about the first item.', zh: '很好，我们讨论第一项。' },
+        { who: 'B', en: 'Could you ___4___ at the end? I have a question.', zh: '最后我有个问题，到时能让我发言吗？', blank: { accept: ['speak up', 'talk', 'speak'] } },
+        { who: 'A', en: 'Of course.', zh: '当然可以。' },
+      ]),
+      dictation('en-best-5-dt1', 'Let us start the meeting now.', '我们现在开始开会。'),
+      readaloud('en-best-5-r1', '跟读：请求共享', 'Could you share your screen, please?', '能共享一下你的屏幕吗？', ['Could you', 'share your screen', 'please']),
+      choice('en-best-5-c1', '选择：agenda 什么意思？', 'What does "agenda" mean in a meeting?', ['议程', '代理人', '日期'], 0),
+      choice('en-best-5-c2', '选择：Let us wrap up. 什么意思？', 'What does "Let us wrap up" mean?', ['我们开始吧', '我们收尾吧', '我们休息吧'], 1),
+    ],
+    ['start/begin the meeting = 开会', 'agenda item = 议程项', 'wrap up = 收尾/结束（比 end 更口语）'],
+  ),
+  mk('best', 6, 'en-best-6', '远程办公英语 · 时区与链接', 3, 30,
+    ['掌握远程协作高频表达', '完成一段远程安排对话', '学会 time zone 表达'],
+    `## 场景：和跨国同事确认远程安排
+
+远程协作三问：**online or in the office**（线上还是到岗）？**time zone**（时差怎么算）？**link in the chat**（链接在哪）？`,
+    `先拼写关键表达，然后完成远程协作对话。`,
+    [
+      spell({ word: 'remote', phonetic: '/rɪˈmoʊt/', zh: '远程的', example: 'Remote work is common now.', exampleZh: '远程办公现在很常见。' }),
+      spell({ word: 'zone', phonetic: '/zoʊn/', zh: '区域', example: 'We are in different time zones.', exampleZh: '我们在不同时区。' }),
+      match('en-best-6-m1', '配对：远程协作', [
+        ['work from home', '在家办公'], ['time zone', '时区'], ['video call', '视频会议'], ['day off', '休假日'],
+      ]),
+      dialogue('en-best-6-d1', '对话：确认远程会议安排', '场景：你和跨国同事确认线上会议', [
+        { who: 'B', en: 'Hi Tom, are we meeting ___1___ or in the office?', zh: 'Tom，我们是线上开还是到办公室？', blank: { accept: ['online'] } },
+        { who: 'A', en: 'Online. The link is in the chat.', zh: '线上。链接在聊天里。' },
+        { who: 'B', en: 'Got it. My ___2___ is different — what time is it for me?', zh: '明白了。我和你的时区不同——对我来说是几点？', blank: { accept: ['time zone'] } },
+        { who: 'A', en: 'It is ten your time.', zh: '你那边是十点。' },
+        { who: 'B', en: 'Perfect. And I will work from home on ___3___.', zh: '太好了。另外我周五在家办公。', blank: { accept: ['friday'] } },
+        { who: 'A', en: 'Sure. Enjoy your ___4___ tomorrow then.', zh: '没问题，那祝你明天休息愉快。', blank: { accept: ['day off'] } },
+      ]),
+      dictation('en-best-6-dt1', 'I will work from home tomorrow.', '我明天在家办公。'),
+      readaloud('en-best-6-r1', '跟读：确认会议时间', 'The video call starts at ten your time.', '视频会议你那边十点开始。', ['The video call', 'starts', 'at ten your time']),
+      choice('en-best-6-c1', '选择：time zone 什么意思？', 'What does "time zone" mean?', ['时区', '时间线', '时段'], 0),
+      choice('en-best-6-c2', '选择：The link is in the chat. 什么意思？', 'What does "The link is in the chat" mean?', ['链接在聊天里', '链接在邮箱里', '链接发错了'], 0),
+    ],
+    ['work from home = 在家办公（缩写 WFH）', 'in the chat = 在聊天里（线上会议高频）', 'day off = 休假日（take a day off 请一天假）'],
+  ),
 ];
 
 /* ================= 模块六：综合毕业挑战 ================= */
@@ -757,5 +1029,70 @@ export const EN_INTEGRATION: Level[] = [
       readaloud('en-integration-4-r1', '跟读：毕业寄语', 'Never stop learning.', '永远不要停止学习。', ['Never stop', 'learning']),
     ],
     ['responsibility：res-pon-si-bi-li-ty 六个音节分段记', 'happens 第三人称单数加 s', 'Keep + doing = 坚持做某事'],
+  ),
+  mk('integration', 5, 'en-integration-5', '旅行英语大综合 · 机场全流程', 4, 35,
+    ['走通机场值机全流程对话', '掌握 passport/boarding/security 表达', '完成旅行主题翻译与听写'],
+    `## 场景：从值机到登机的完整流程
+
+把前面所有模块的技能串成一条真实旅行线：**passport**（护照）→ **check in**（值机）→ **boarding**（登机）→ **security check**（安检）。走通一遍，全世界都是你的。`,
+    `先学全流程词汇，然后完成值机对话与综合测验。`,
+    [
+      spell({ word: 'passport', phonetic: '/ˈpɑːspɔːrt/', zh: '护照', example: 'May I see your passport?', exampleZh: '能看一下您的护照吗？' }),
+      spell({ word: 'suitcase', phonetic: '/ˈsuːtkeɪs/', zh: '行李箱', example: 'I have one suitcase to check in.', exampleZh: '我有一件行李箱要托运。' }),
+      match('en-integration-5-m1', '配对：机场全流程', [
+        ['check in', '值机'], ['boarding pass', '登机牌'], ['security check', '安检'], ['departure', '出发'],
+      ]),
+      dialogue('en-integration-5-d1', '对话：机场值机柜台', '场景：你在机场值机柜台办理登机', [
+        { who: 'A', en: 'Good morning! May I see your ___1___, please?', zh: '早上好！请出示您的护照。', blank: { accept: ['passport'] } },
+        { who: 'B', en: 'Here you are.', zh: '给您。' },
+        { who: 'A', en: 'Any bags to check in?', zh: '有行李要托运吗？' },
+        { who: 'B', en: 'Just one ___2___.', zh: '只有一个行李箱。', blank: { accept: ['suitcase', 'bag'] } },
+        { who: 'A', en: 'Seat 32A, gate fifteen. ___3___ starts at nine thirty.', zh: '32A 座，15 号登机口。九点半开始登机。', blank: { accept: ['boarding'] } },
+        { who: 'B', en: 'Thanks! Where is security ___4___?', zh: '谢谢！请问安检在哪里？', blank: { accept: ['check'] } },
+        { who: 'A', en: 'Right over there.', zh: '就在那边。' },
+      ]),
+      dictation('en-integration-5-dt1', 'Boarding starts at nine thirty at gate fifteen.', '九点半在 15 号登机口开始登机。'),
+      readaloud('en-integration-5-r1', '跟读：出示证件', 'May I see your passport, please?', '请出示您的护照。', ['May I see', 'your passport', 'please']),
+      choice('en-integration-5-c1', '选择：boarding pass 什么意思？', 'What does "boarding pass" mean?', ['登机牌', '登机口', '护照'], 0),
+      translate('en-integration-5-t1', '翻译：请问安检在哪里？', 'Excuse me, where is the security check?', '请问安检在哪里？',
+        [{ label: '礼貌开场', text: 'Excuse me' }, { label: '疑问句', text: 'where is the security check' }],
+        [['security'], ['where']]),
+      daily('en-integration-5-daily', EN_DAILY[23].en, EN_DAILY[23].zh, EN_DAILY[23].phrases),
+    ],
+    ['May I see…? = 我能看一下…（比 Can 更礼貌）', 'check in 值机/入住两用（airport check-in desk 机场值机柜台）', 'boards at + 时间 = 开始登机'],
+  ),
+  mk('integration', 6, 'en-integration-6', '毕业 · 真实世界英语', 4, 40,
+    ['综合运用全部课程技能', '完成旅行主题阅读理解', '掌握 courage 与 journey 主题表达'],
+    `## 毕业终章：用英语打开真实世界
+
+这次测验没有单项训练——文章、听写、翻译、配对全部来自真实场景。通过本关，你已经具备了在真实世界用英语生存与连接的能力。
+
+> 🎓 保持每天一点点，世界会越来越大。`,
+    `完成毕业终章测验：拼写 / 配对 / 阅读 / 翻译 / 听写 / 跟读全题型。`,
+    [
+      spell({ word: 'journey', phonetic: '/ˈdʒɜːrni/', zh: '旅程', example: 'Learning is a lifelong journey.', exampleZh: '学习是一生的旅程。' }),
+      spell({ word: 'courage', phonetic: '/ˈkɜːrɪdʒ/', zh: '勇气', example: 'Courage is asking questions out loud.', exampleZh: '勇气就是大声提问。' }),
+      match('en-integration-6-m1', '配对：旅程词汇', [
+        ['flight', '航班'], ['neighbor', '邻居'], ['agenda', '议程'], ['receipt', '收据'],
+      ]),
+      cloze('en-integration-6-cloze', '阅读理解：A Weekend Trip',
+        'Last month, I took my first trip abroad. At the airport, I showed my ___1___ and ___2___ pass at the gate. On the plane, a flight attendant gave me a bottle of water. The trip taught me one thing: a little English opens many ___3___.',
+        [
+          { answer: 'passport', zh: '护照' },
+          { answer: 'boarding', zh: '登机' },
+          { answer: 'doors', zh: '门（比喻机会）' },
+        ],
+        [
+          { q: 'What did the writer show at the gate?', options: ['Passport and boarding pass', 'A water bottle', 'A ticket office'], answer: 0 },
+          { q: 'What did the trip teach the writer?', options: ['A little English opens many doors', 'Flying is scary', 'Airports are big'], answer: 0 },
+        ]),
+      translate('en-integration-6-t1', '翻译：一点点英语就能打开很多扇门。', 'A little English opens many doors.', '一点点英语就能打开很多扇门。',
+        [{ label: '主语', text: 'A little English' }, { label: '谓宾', text: 'opens many doors' }],
+        [['english'], ['doors', 'door']]),
+      dictation('en-integration-6-dt1', 'A little English opens many doors.', '一点点英语就能打开很多扇门。'),
+      readaloud('en-integration-6-r1', '跟读：课程起点', 'Every journey begins with a single step.', '千里之行，始于足下。', ['Every journey', 'begins with', 'a single step']),
+      choice('en-integration-6-c1', '选择：courage 什么意思？', 'What does "courage" mean?', ['勇气', '课程', '旅程'], 0),
+    ],
+    ['opens many doors = 打开很多门（比喻带来机会）', 'flight attendant = 空乘', 'journey 旅程 ≠ courage 勇气（形近词别混淆）'],
   ),
 ];
