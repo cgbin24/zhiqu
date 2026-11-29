@@ -1069,6 +1069,248 @@ renderer.setAnimationLoop(() => {
 </body>
 </html>`,
   },
+  {
+    id: 'car-showcase',
+    name: '汽车交互展台 · GT',
+    desc: '致敬现象级车机 3D 站：程序化概念跑车 + 车漆切换 + 视角预设 + 展台旋转',
+    html: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;background:#08090c;overflow:hidden;font-family:system-ui,'PingFang SC',sans-serif;color:#e8eaf0;user-select:none}
+canvas{display:block}
+.top{position:fixed;top:18px;left:50%;transform:translateX(-50%);text-align:center;z-index:3}
+.top .name{font-size:26px;font-weight:900;letter-spacing:6px}
+.top .sub{margin-top:4px;font-size:11px;letter-spacing:4px;color:#7a8db4}
+.specs{position:fixed;top:86px;left:22px;z-index:3;display:flex;flex-direction:column;gap:8px}
+.spec{background:rgba(14,18,26,.72);border:1px solid #232b3a;border-radius:10px;padding:8px 14px;min-width:150px;backdrop-filter:blur(6px)}
+.spec .v{font-size:19px;font-weight:800;color:#f2f5fb}
+.spec .t{font-size:10px;color:#7a8db4;margin-top:1px}
+.panel{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:12px;background:rgba(14,18,26,.66);border:1px solid #232b3a;border-radius:16px;padding:14px 22px;backdrop-filter:blur(8px)}
+.swatches{display:flex;gap:10px}
+.sw{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.25);transition:transform .15s,border-color .15s}
+.sw:hover{transform:scale(1.15)}
+.sw.active{border-color:#fff;transform:scale(1.18)}
+.swname{font-size:12px;color:#9fb0cc;letter-spacing:2px;min-height:16px}
+.views{display:flex;gap:8px}
+.vb{background:#1a2130;border:1px solid #2a3854;color:#aeb9d0;border:none;border-radius:8px;padding:6px 13px;font-size:12px;cursor:pointer;transition:.15s}
+.vb:hover,.vb.active{background:#2e3a52;color:#fff}
+.spin{position:fixed;bottom:18px;right:22px;z-index:3}
+.spin .vb{padding:8px 16px}
+.brand{position:fixed;top:20px;right:24px;z-index:3;font-size:11px;color:#5a6a8a;letter-spacing:2px;text-align:right;line-height:1.8}
+</style>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js?v=2","three/addons/":"/vendor/addons/"}}</script>
+</head>
+<body>
+<div class="top"><div class="name">星驰 GT</div><div class="sub">STARCRUISE GT · 概念电动轿跑 · 交互展台</div></div>
+<div class="brand">PROCEDURAL SHOWCASE<br>灵感致敬现象级车机 3D 站点</div>
+<div class="specs">
+  <div class="spec"><div class="v">2.78 s</div><div class="t">0-100 km/h 加速</div></div>
+  <div class="spec"><div class="v">830 km</div><div class="t">CLTC 续航</div></div>
+  <div class="spec"><div class="v">265 km/h</div><div class="t">最高时速</div></div>
+</div>
+<div class="panel">
+  <div class="swname" id="swname">海湾蓝</div>
+  <div class="swatches" id="swatches"></div>
+  <div class="views">
+    <button class="vb" data-view="front">正前</button>
+    <button class="vb" data-view="side">侧身</button>
+    <button class="vb" data-view="rear">车尾</button>
+    <button class="vb" data-view="top">俯瞰</button>
+    <button class="vb" data-view="hero">主视觉</button>
+  </div>
+</div>
+<div class="spin"><button class="vb" id="spinbtn">⏸ 暂停展台</button></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08090c);
+scene.fog = new THREE.Fog(0x08090c, 26, 55);
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(7.5, 2.6, 8.5);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.9;
+controls.minDistance = 4.5;
+controls.maxDistance = 18;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.target.set(0, 0.9, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(8, 12, 7);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+scene.add(key);
+const rimCool = new THREE.DirectionalLight(0x5a8dd6, 1.1);
+rimCool.position.set(-10, 6, -8);
+scene.add(rimCool);
+const rimWarm = new THREE.PointLight(0xffb07a, 40, 24);
+rimWarm.position.set(6, 2.2, -7);
+scene.add(rimWarm);
+const stage = new THREE.Mesh(
+  new THREE.CylinderGeometry(5.4, 5.6, 0.22, 64),
+  new THREE.MeshStandardMaterial({ color: 0x101318, roughness: 0.55, metalness: 0.4 })
+);
+stage.position.y = -0.11;
+stage.receiveShadow = true;
+scene.add(stage);
+const halo = new THREE.Mesh(
+  new THREE.TorusGeometry(5.45, 0.03, 12, 128),
+  new THREE.MeshBasicMaterial({ color: 0x7c5cf0 })
+);
+halo.rotation.x = Math.PI / 2;
+halo.position.y = 0.02;
+scene.add(halo);
+const bodyShape = new THREE.Shape();
+bodyShape.moveTo(-2.7, 0.28);
+bodyShape.lineTo(-2.85, 0.72);
+bodyShape.lineTo(-1.55, 0.92);
+bodyShape.lineTo(-0.55, 1.34);
+bodyShape.lineTo(0.55, 1.38);
+bodyShape.lineTo(1.45, 1.0);
+bodyShape.lineTo(2.4, 0.78);
+bodyShape.lineTo(2.85, 0.55);
+bodyShape.lineTo(2.8, 0.26);
+bodyShape.closePath();
+const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+  depth: 1.72, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.12, bevelSegments: 5, steps: 1
+});
+bodyGeo.translate(0, 0, -0.86);
+const paint = new THREE.MeshPhysicalMaterial({
+  color: 0x3585ba, metalness: 0.55, roughness: 0.3,
+  clearcoat: 1, clearcoatRoughness: 0.08
+});
+const body = new THREE.Mesh(bodyGeo, paint);
+body.castShadow = true;
+scene.add(body);
+const cabinGeo = new THREE.SphereGeometry(0.85, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+const cabin = new THREE.Mesh(
+  cabinGeo,
+  new THREE.MeshPhysicalMaterial({ color: 0x0d1420, metalness: 0.2, roughness: 0.08, transparent: true, opacity: 0.88 })
+);
+cabin.scale.set(2.05, 0.72, 1.45);
+cabin.position.set(-0.15, 1.18, 0);
+scene.add(cabin);
+const wheels = [];
+const tireMat = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.85 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0xb8c0cc, metalness: 0.9, roughness: 0.25 });
+[[-1.75, 0.96], [1.85, 0.96], [-1.75, -0.96], [1.85, -0.96]].forEach((p) => {
+  const g = new THREE.Group();
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.34, 28), tireMat);
+  tire.rotation.x = Math.PI / 2;
+  tire.castShadow = true;
+  g.add(tire);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.36, 20), rimMat);
+  rim.rotation.x = Math.PI / 2;
+  g.add(rim);
+  g.position.set(p[0], 0.46, p[1]);
+  scene.add(g);
+  wheels.push(g);
+});
+const headlamp = new THREE.Mesh(
+  new THREE.BoxGeometry(0.06, 0.1, 0.62),
+  new THREE.MeshBasicMaterial({ color: 0xdfeaff })
+);
+headlamp.position.set(2.88, 0.62, 0.55);
+headlamp.rotation.x = 0.08;
+scene.add(headlamp);
+const headlamp2 = headlamp.clone();
+headlamp2.position.z = -0.55;
+headlamp2.rotation.x = -0.08;
+scene.add(headlamp2);
+const tailLamp = new THREE.Mesh(
+  new THREE.BoxGeometry(0.05, 0.09, 1.62),
+  new THREE.MeshBasicMaterial({ color: 0xff2a3c })
+);
+tailLamp.position.set(-2.92, 0.78, 0);
+scene.add(tailLamp);
+const tailGlow = new THREE.PointLight(0xff2a3c, 6, 4);
+tailGlow.position.set(-3.1, 0.78, 0);
+scene.add(tailGlow);
+const colors = [
+  { name: '海湾蓝', hex: 0x3585ba },
+  { name: '雅灰', hex: 0x9a9ea6 },
+  { name: '橄榄绿', hex: 0x4a5d4e },
+  { name: '霞光紫', hex: 0x6c5ce0 },
+  { name: '烈焰红', hex: 0xc0392b },
+  { name: '珍珠白', hex: 0xe8e8e6 },
+];
+let targetColor = new THREE.Color(colors[0].hex);
+const swBox = document.getElementById('swatches');
+colors.forEach((c, i) => {
+  const el = document.createElement('div');
+  el.className = 'sw' + (i === 0 ? ' active' : '');
+  el.style.background = '#' + c.hex.toString(16).padStart(6, '0');
+  el.title = c.name;
+  el.onclick = () => {
+    targetColor = new THREE.Color(c.hex);
+    document.getElementById('swname').textContent = c.name;
+    swBox.querySelectorAll('.sw').forEach((x) => x.classList.remove('active'));
+    el.classList.add('active');
+  };
+  swBox.appendChild(el);
+});
+const views = {
+  hero: { p: [7.5, 2.6, 8.5], t: [0, 0.9, 0] },
+  front: { p: [9.4, 1.7, 0.4], t: [0, 0.8, 0] },
+  side: { p: [0.4, 2.0, 9.6], t: [0, 0.85, 0] },
+  rear: { p: [-9.2, 2.2, 0.6], t: [0, 0.9, 0] },
+  top: { p: [1.2, 12.5, 0.2], t: [0, 0.4, 0] },
+};
+let camTween = null;
+document.querySelectorAll('.vb[data-view]').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('.vb[data-view]').forEach((x) => x.classList.remove('active'));
+    btn.classList.add('active');
+    const v = views[btn.dataset.view];
+    camTween = {
+      fromP: camera.position.clone(),
+      toP: new THREE.Vector3(...v.p),
+      fromT: controls.target.clone(),
+      toT: new THREE.Vector3(...v.t),
+      t: 0,
+    };
+  };
+});
+const spinBtn = document.getElementById('spinbtn');
+spinBtn.onclick = () => {
+  controls.autoRotate = !controls.autoRotate;
+  spinBtn.textContent = controls.autoRotate ? '⏸ 暂停展台' : '▶ 开启展台';
+};
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => {
+  if (camTween) {
+    camTween.t += 0.022;
+    const e = 1 - Math.pow(1 - Math.min(1, camTween.t), 3);
+    camera.position.lerpVectors(camTween.fromP, camTween.toP, e);
+    controls.target.lerpVectors(camTween.fromT, camTween.toT, e);
+    if (camTween.t >= 1) camTween = null;
+  }
+  paint.color.lerp(targetColor, 0.07);
+  wheels.forEach((g) => { if (!controls.autoRotate) g.rotation.z += 0; });
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>`,
+  },
 ];
 
 export const THREE3D_DEMO_MAP: Record<string, ThreeDemo> = Object.fromEntries(
