@@ -208,6 +208,54 @@ git status
 Hello, this is my English playground.
 I want to practice a little every day.`,
   },
+  {
+    id: '3d',
+    name: '3D 可视化',
+    tagline: 'Three.js 交互式 3D 与数据大屏：沙箱即改即看',
+    color: '#38bdf8',
+    gradient: 'from-sky-500 to-cyan-400',
+    monaco: 'html',
+    fileName: 'scene.html',
+    executor: { provider: 'local' },
+    learnable: false,
+    template: [
+      '<!-- 3D 沙箱：右侧实时渲染。改代码试试：颜色 / 尺寸 / 旋转速度 -->',
+      '<!DOCTYPE html>',
+      '<html>',
+      '<head><meta charset="utf-8">',
+      '<style>html,body{margin:0;height:100%;background:#0b1020;overflow:hidden}</style>',
+      '<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>',
+      '</head>',
+      '<body>',
+      '<script type="module">',
+      "import * as THREE from 'three';",
+      'const scene = new THREE.Scene();',
+      'scene.background = new THREE.Color(0x0b1020);',
+      'const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 200);',
+      'camera.position.set(3.4, 2.6, 4.6);',
+      'camera.lookAt(0, 0, 0);',
+      'const renderer = new THREE.WebGLRenderer({ antialias: true });',
+      'renderer.setSize(innerWidth, innerHeight);',
+      'document.body.appendChild(renderer.domElement);',
+      'const cube = new THREE.Mesh(',
+      '  new THREE.BoxGeometry(1.7, 1.7, 1.7),',
+      '  new THREE.MeshStandardMaterial({ color: 0x7c5cf0, roughness: 0.35, metalness: 0.25 })',
+      ');',
+      'scene.add(cube);',
+      'scene.add(new THREE.AmbientLight(0xffffff, 0.55));',
+      'const key = new THREE.DirectionalLight(0xffffff, 1.6);',
+      'key.position.set(4, 6, 5);',
+      'scene.add(key);',
+      'renderer.setAnimationLoop(() => {',
+      '  cube.rotation.x += 0.01;',
+      '  cube.rotation.y += 0.014;',
+      '  renderer.render(scene, camera);',
+      '});',
+      '</script>',
+      '</body>',
+      '</html>',
+    ].join('\n'),
+  },
 ];
 
 export const LANG_MAP: Record<LanguageId, LanguageDef> = Object.fromEntries(
@@ -476,6 +524,29 @@ export const ENGLISH_TRACK: CourseDef = {
   },
 };
 
+/** 3D 课程轨道：Three.js 交互式 3D 与数据大屏 */
+export const THREE3D_TRACK: CourseDef = {
+  id: '3d',
+  name: '3D 可视化',
+  tagline: 'Three.js 交互式 3D · 大屏数据可视化 · 沙箱即改即看',
+  icon: '🧊',
+  color: '#38bdf8',
+  gradient: 'from-sky-500 to-cyan-400',
+  execLangs: ['3d'],
+  moduleNames: {
+    basic: '3D 世界入门',
+    paradigm: '交互与动画',
+    advanced: '大屏数据可视化',
+    tips: '综合实战',
+  },
+  moduleSubtitles: {
+    basic: '三要素 · 几何材质 · 灯光阴影',
+    paradigm: '动画循环 · 轨道交互 · 鼠标拾取',
+    advanced: '3D 柱状图 · 数据驾驶舱 · 映射思维',
+    tips: '粒子系统 · 程序化地球 · 毕业综合',
+  },
+};
+
 export const COURSES: CourseDef[] = [
   ...LEARNABLE_LANGS.map((l) => ({
     id: l.id as CourseId,
@@ -496,6 +567,7 @@ export const COURSES: CourseDef[] = [
   CRON_TRACK,
   HONGMENG_TRACK,
   ENGLISH_TRACK,
+  THREE3D_TRACK,
 ];
 
 export const COURSE_MAP: Record<CourseId, CourseDef> = Object.fromEntries(

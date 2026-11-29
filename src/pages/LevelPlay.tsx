@@ -10,6 +10,7 @@ import { agentPreamble } from '@/data/agent-runtime';
 import { isTeamRuntime, teamPreamble } from '@/judge/team-preamble';
 import { CodeEditor } from '@/components/CodeEditor';
 import { EnglishExercise } from '@/components/EnglishExercise';
+import { ThreeDExercise } from '@/components/ThreeDExercise';
 import { TerminalSim } from '@/components/TerminalSim';
 import { ArkPreview } from '@/components/ArkPreview';
 import { Markdown } from '@/components/Markdown';
@@ -71,15 +72,17 @@ export function LevelPlay() {
   const course = level ? COURSE_MAP[level.lang] : undefined;
   const isAlgo = Boolean(level?.algo);
   const isLinux = level?.lang === 'linux';
-  /** 英语课：右侧面板是交互式练习引擎（替代代码编辑器），answers 存于 code(JSON) */
+  /** 英语课与 3D 课：右侧面板是交互式练习引擎（替代代码编辑器），answers 存于 code(JSON) */
   const isEng = level?.lang === 'english';
+  const is3D = level?.lang === '3d';
+  const isExercise = isEng || is3D;
   const engAnswers: Record<string, string> = useMemo(() => {
-    if (!isEng) return {};
+    if (!isExercise) return {};
     try {
       const p = JSON.parse(code || '{}');
       return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
     } catch { return {}; }
-  }, [isEng, code]);
+  }, [isExercise, code]);
 
   /** agentdev 关卡的沙箱前置：团队型 runtime 注入团队引擎，其余注入 Mock LLM */
   const agentRuntimePreamble = useCallback((rt: string | undefined): string | undefined => {
@@ -516,7 +519,7 @@ export function LevelPlay() {
                 ))}
               </div>
             )}
-            {!isEng && (<button
+            {!isExercise && (<button
               onClick={() => setSnippetOpen(true)}
               className="flex items-center gap-1 rounded-md border border-night-700 px-2 py-1 text-xs text-slate-400 hover:text-amber-300"
               title="代码片段速查（常用语法）"
@@ -532,7 +535,7 @@ export function LevelPlay() {
               <RotateCcw size={12} /> 重置
             </button>
             <div className="flex-1" />
-            {!isEng && (<button
+            {!isExercise && (<button
               onClick={doRun}
               disabled={running || submitting}
               className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-sm font-semibold text-sky-300 transition-colors hover:bg-sky-500/20 disabled:opacity-50"
@@ -550,7 +553,7 @@ export function LevelPlay() {
             </button>
           </div>
 
-          <div className={isEng ? 'min-h-[320px]' : 'h-[46vh] min-h-[320px] lg:h-[54vh]'}>
+          <div className={isExercise ? 'min-h-[320px]' : 'h-[46vh] min-h-[320px] lg:h-[54vh]'}>
             {isLinux && linuxView === 'term' ? (
               <TerminalSim
                 key={level.id}
@@ -567,6 +570,14 @@ export function LevelPlay() {
                   onAnswers={(o) => onCodeChange(JSON.stringify(o))}
                 />
               </div>
+            ) : is3D ? (
+              <div className="h-full overflow-y-auto pr-1">
+                <ThreeDExercise
+                  runtime={level.runtime ?? '{}'}
+                  answers={engAnswers}
+                  onAnswers={(o) => onCodeChange(JSON.stringify(o))}
+                />
+              </div>
             ) : (
               <CodeEditor value={code} language={execMonaco} onChange={onCodeChange} />
             )}
@@ -578,7 +589,7 @@ export function LevelPlay() {
             </div>
           )}
 
-          {!isEng && level.lang !== 'collab' && level.lang !== 'git' && level.lang !== 'kb' && level.lang !== 'cron' && level.lang !== 'harmony' && (
+          {!isExercise && level.lang !== 'collab' && level.lang !== 'git' && level.lang !== 'kb' && level.lang !== 'cron' && level.lang !== 'harmony' && (
             <details className="mt-3 rounded-xl border border-night-700 bg-night-900" open>
               <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-slate-400">
                 标准输入 stdin（点「运行」时喂给程序）

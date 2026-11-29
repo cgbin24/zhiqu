@@ -83,8 +83,8 @@ async function executeWithFallback(req: ExecRequest): Promise<ExecResult> {
       provider: 'godbolt',
     };
   }
-  // 英语课：本地判题（拼写/听写/翻译/配对 自查报告；自由文本模式为文本分析）
-  if (req.lang === 'english') {
+  // 英语课与 3D 课：本地判题（规格化练习自查报告，判分器完全通用）
+  if (req.lang === 'english' || req.lang === '3d') {
     const t0 = performance.now();
     const out = englishCheckReport(req.source, req.runtime ?? '{}');
     return {
@@ -206,7 +206,7 @@ export async function judgeLevel(
       continue;
     }
     // 英语关卡：每个测试点是一条练习校验规格（stdin 存放规格 JSON，含 itemId）
-    if (lang === 'english') {
+    if (lang === 'english' || lang === '3d') {
       let verdict: Verdict = 'wrong-answer';
       let actual = '';
       if (test.stdin.includes('"liveNews"')) {

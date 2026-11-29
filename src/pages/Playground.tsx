@@ -3,6 +3,7 @@ import { Loader2, Play, Trash2 } from 'lucide-react';
 import { CodeEditor } from '@/components/CodeEditor';
 import { TerminalSim } from '@/components/TerminalSim';
 import { ArkPreview } from '@/components/ArkPreview';
+import { ThreePreview } from '@/components/ThreePreview';
 import { LANGUAGES, LANG_MAP } from '@/data/languages/registry';
 import { PLAYGROUND_DEMOS } from '@/data/languages/demos';
 import { TERMINAL_SCENARIOS } from '@/data/linux/playground';
@@ -26,6 +27,7 @@ export function Playground() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<ExecResult | null>(null);
   const [linuxMode, setLinuxMode] = useState(false);
+  const is3D = langId === '3d';
   const [previewKey, setPreviewKey] = useState(0);
   const [buildToken, setBuildToken] = useState(0);
   const [scenarioId, setScenarioId] = useState(TERMINAL_SCENARIOS[0].id);
@@ -101,13 +103,22 @@ export function Playground() {
             >
               <Trash2 size={12} /> 重置模板
             </button>
-            <button
-              onClick={run}
-              disabled={running}
-              className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-cyan-400 px-4 py-1.5 text-sm font-bold text-white shadow-lg shadow-sky-500/25 hover:brightness-110 disabled:opacity-50"
-            >
-              {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} 运行
-            </button>
+            {is3D ? (
+              <button
+                onClick={() => setPreviewKey((k) => k + 1)}
+                className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-cyan-400 px-4 py-1.5 text-sm font-bold text-white shadow-lg shadow-sky-500/25 hover:brightness-110"
+              >
+                <Play size={14} /> 刷新预览
+              </button>
+            ) : (
+              <button
+                onClick={run}
+                disabled={running}
+                className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-cyan-400 px-4 py-1.5 text-sm font-bold text-white shadow-lg shadow-sky-500/25 hover:brightness-110 disabled:opacity-50"
+              >
+                {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} 运行
+              </button>
+            )}
           </>
         )}
       </div>
@@ -212,6 +223,17 @@ export function Playground() {
       {langId === 'arkts' && !linuxMode && (
         <div className="mt-4">
           <ArkPreview key={previewKey} source={code} runtime="{}" launcher autoBuild={false} buildToken={buildToken} />
+        </div>
+      )}
+
+      {/* 3D 可视化：沙箱实时渲染（Three.js 自托管于 /vendor，编辑防抖 900ms 自动刷新） */}
+      {is3D && !linuxMode && (
+        <div className="mt-4">
+          <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
+            <span className="font-semibold text-sky-300">🧊 3D 沙箱</span>
+            编辑代码 0.9 秒后自动重渲染 · 点「刷新预览」立即生效
+          </div>
+          <ThreePreview html={code} refreshKey={previewKey} height="480px" />
         </div>
       )}
     </div>

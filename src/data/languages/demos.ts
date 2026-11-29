@@ -1,4 +1,5 @@
 import type { LanguageId } from '@/types';
+import { THREE3D_DEMOS } from '@/data/three3d/demos';
 
 /**
  * 练习场案例库 —— 每种语言一组可运行的参考 demo。
@@ -17,6 +18,8 @@ export interface PlaygroundDemo {
 }
 
 export const PLAYGROUND_DEMOS: Partial<Record<LanguageId, PlaygroundDemo[]>> = {
+  // 3D 可视化：案例即完整 HTML（Three.js 自托管于 /vendor，沙箱即改即看）
+  '3d': THREE3D_DEMOS.map((dm) => ({ id: dm.id, name: dm.name, desc: dm.desc, code: dm.html })),
   arkts: [
     {
       id: 'counter',
