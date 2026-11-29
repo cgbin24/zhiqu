@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Download, Gift, RotateCcw, TicketCheck, Trash2, Upload, User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Download, Gift, RotateCcw, Settings2, TicketCheck, Trash2, Upload, User } from 'lucide-react';
 import { ACHIEVEMENTS } from '@/data/achievements';
 import { totalLevels } from '@/data/languages';
 import { getRank } from '@/data/ranks';
@@ -20,6 +21,7 @@ export function Profile() {
   const importAll = useProgress((s) => s.importAll);
 
   const fileRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
   const [nameDraft, setNameDraft] = useState(nickname);
   const [codeDraft, setCodeDraft] = useState('');
   const [redeeming, setRedeeming] = useState(false);
@@ -135,13 +137,13 @@ export function Profile() {
         <h2 className="mb-1 flex items-center gap-2 font-bold text-slate-100">
           <Gift size={16} className="text-gold-300" /> 兑换码解锁
         </h2>
-        <p className="mb-4 text-xs text-slate-500">输入兑换码可提前解锁全部或部分课程 —— 已解锁的关卡立即开放，进度学习不受影响。</p>
+        <p className="mb-4 text-xs text-slate-500">兑换码由管理员签发，一码限用一次 —— 兑换后立即解锁对应课程，进度学习不受影响。</p>
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={codeDraft}
             onChange={(e) => setCodeDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') void applyCode(); }}
-            placeholder="输入兑换码，如 STUDY-FREE-2026"
+            placeholder="输入管理员签发的兑换码"
             spellCheck={false}
             className="min-w-0 flex-1 rounded-xl border border-night-600 bg-night-950 px-3 py-2.5 font-mono text-sm uppercase tracking-wide text-slate-100 outline-none placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-600 focus:border-gold-400/60"
           />
@@ -214,6 +216,13 @@ export function Profile() {
             className="flex items-center gap-1.5 rounded-lg border border-rose-500/40 px-3.5 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-500/10"
           >
             <RotateCcw size={14} /> 重置全部
+          </button>
+          <button
+            onClick={() => navigate('/admin')}
+            className="ml-auto flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium text-slate-600 transition-colors hover:text-slate-400"
+            title="超级管理员控制台"
+          >
+            <Settings2 size={13} /> 管理
           </button>
         </div>
       </div>

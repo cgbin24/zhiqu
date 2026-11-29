@@ -20,6 +20,7 @@ const TermCategoryPage = lazy(() => import('@/pages/TermCategoryPage').then((m) 
 const TermDetailPage = lazy(() => import('@/pages/TermCategoryPage').then((m) => ({ default: m.TermDetailPage })));
 const Achievements = lazy(() => import('@/pages/Achievements').then((m) => ({ default: m.Achievements })));
 const Profile = lazy(() => import('@/pages/Profile').then((m) => ({ default: m.Profile })));
+const AdminPage = lazy(() => import('@/pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 
 /** 路由懒加载期间的占位（与 index.html 启动加载器同款视觉） */
 function RouteFallback() {
@@ -137,6 +138,14 @@ export default function App() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <Profile />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <AdminPage />
               </Suspense>
             }
           />
