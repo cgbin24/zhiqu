@@ -64,7 +64,7 @@ export function LearnPath() {
 
       {/* 六大模块章节 */}
       <div className="space-y-5">
-        {MODULES.map((mod) => {
+        {MODULES.filter((mod) => levelsOfChapter(course.id as CourseId, mod.id).length > 0).map((mod, chapterIdx) => {
           const lv = levelsOfChapter(course.id as CourseId, mod.id);
           const done = lv.filter((x) => completedIds.has(x.id)).length;
           const stars = lv.reduce((acc, x) => acc + (levelStats[x.id]?.stars ?? 0), 0);
@@ -79,7 +79,7 @@ export function LearnPath() {
                 </span>
                 <div className="relative min-w-0 flex-1">
                   <h2 className="text-[15px] font-black text-slate-100">
-                    第 {MODULES.indexOf(mod) + 1} 章 · {getModuleName(course, mod.id) || mod.name}
+                    第 {chapterIdx + 1} 章 · {getModuleName(course, mod.id) || mod.name}
                   </h2>
                   <p className="relative mt-0.5 truncate text-xs font-medium text-slate-300">{getModuleSubtitle(course, mod.id, mod.subtitle)}</p>
                 </div>

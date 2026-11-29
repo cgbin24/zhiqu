@@ -517,6 +517,49 @@ renderer.setAnimationLoop(() => {
       false,
     ),
   },
+  {
+    id: 'instancing',
+    name: '实例化渲染 · 千方块',
+    desc: 'InstancedMesh 一次 drawcall 画 1000 个方块：性能优化的杀手锏',
+    html: PAGE(
+      '<b>InstancedMesh</b>：1 个几何体 × 1 个材质 × N 个实例 = 1 次 drawcall<br><i>对比 1000 个独立 Mesh（1000 drawcall）—— 帧率天壤之别</i>',
+      `import * as THREE from '/vendor/three.module.js?v=2';
+${BOOT}
+scene.background = new THREE.Color(0x0b1020);
+camera.position.set(14, 11, 16);
+camera.lookAt(0, 1.5, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const dir = new THREE.DirectionalLight(0xffffff, 1.6);
+dir.position.set(8, 12, 6);
+scene.add(dir);
+const COUNT = 1000;
+const mesh = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(0.7, 0.7, 0.7),
+  new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.3 }),
+  COUNT
+);
+mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+const dummy = new THREE.Object3D();
+const color = new THREE.Color();
+for (let i = 0; i < COUNT; i++) {
+  const gx = (i % 25) - 12;
+  const gz = Math.floor(i / 25) - 12;
+  dummy.position.set(gx * 0.95, Math.random() * 3, gz * 0.95);
+  dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+  dummy.updateMatrix();
+  mesh.setMatrixAt(i, dummy.matrix);
+  color.setHSL(0.5 + Math.random() * 0.2, 0.7, 0.55);
+  mesh.setColorAt(i, color);
+}
+mesh.instanceMatrix.needsUpdate = true;
+scene.add(mesh);
+renderer.setAnimationLoop(() => {
+  mesh.rotation.y += 0.0022;
+  renderer.render(scene, camera);
+});`,
+      false,
+    ),
+  },
 ];
 
 export const THREE3D_DEMO_MAP: Record<string, ThreeDemo> = Object.fromEntries(

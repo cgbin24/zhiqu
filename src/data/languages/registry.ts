@@ -538,12 +538,16 @@ export const THREE3D_TRACK: CourseDef = {
     paradigm: '交互与动画',
     advanced: '大屏数据可视化',
     tips: '综合实战',
+    best: '行业最佳实践',
+    integration: '跨领域融会贯通',
   },
   moduleSubtitles: {
     basic: '三要素 · 几何材质 · 灯光阴影',
     paradigm: '动画循环 · 轨道交互 · 鼠标拾取',
     advanced: '3D 柱状图 · 数据驾驶舱 · 映射思维',
     tips: '粒子系统 · 程序化地球 · 毕业综合',
+    best: '代码规范 · 错误处理 · 实例化性能',
+    integration: '实时驾驶舱 · 交互展示 · 毕业终章',
   },
 };
 

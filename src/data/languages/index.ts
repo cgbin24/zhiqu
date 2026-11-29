@@ -79,7 +79,7 @@ import { EN_ADVANCED } from '../english/levels';
 import { EN_TIPS } from '../english/levels';
 import { EN_BEST } from '../english/levels';
 import { EN_INTEGRATION } from '../english/levels';
-import { TD_BASIC, TD_INTERACTION, TD_DASHBOARD, TD_CAPSTONE } from '../three3d/levels';
+import { TD_BASIC, TD_INTERACTION, TD_DASHBOARD, TD_CAPSTONE, TD_PRACTICE, TD_CROSS } from '../three3d/levels';
 
 /** 章节文件注册表：新增语言/章节在这里追加一行即可 */
 const CHAPTER_FILES: Level[][] = [
@@ -98,7 +98,7 @@ const CHAPTER_FILES: Level[][] = [
   CRON_AUDIT, CRON_OPS,
   HARMONY_BASIC, HARMONY_PARADIGM, HARMONY_ADVANCED, HARMONY_TIPS, HARMONY_BEST, HARMONY_INTEGRATION,
   EN_BASIC, EN_PARADIGM, EN_ADVANCED, EN_TIPS, EN_BEST, EN_INTEGRATION,
-  TD_BASIC, TD_INTERACTION, TD_DASHBOARD, TD_CAPSTONE,
+  TD_BASIC, TD_INTERACTION, TD_DASHBOARD, TD_CAPSTONE, TD_PRACTICE, TD_CROSS,
 ];
 
 /** 全部关卡（扁平，含课程内全局顺序） */
