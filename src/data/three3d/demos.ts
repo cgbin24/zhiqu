@@ -32,7 +32,7 @@ ${importMap ? `<script type="importmap">{"imports":{"three":"/vendor/three.modul
 <body>
 <div class="hud">${hud}</div>
 <script type="module">
-${moduleCode}
+${/^\s*import\s/m.test(moduleCode) ? '' : importMap ? "import * as THREE from 'three';\n" : "import * as THREE from '/vendor/three.module.js';\n"}${moduleCode}
 </script>
 </body>
 </html>`;
