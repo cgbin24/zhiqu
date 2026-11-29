@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Layout } from '@/components/Layout';
 import { Dashboard } from '@/pages/Dashboard';
 import { LearnPath } from '@/pages/LearnPath';
@@ -56,6 +57,7 @@ export default function App() {
   usePrefetchRoutes();
   return (
     <HashRouter>
+      <ErrorBoundary>
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
@@ -152,6 +154,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      </ErrorBoundary>
     </HashRouter>
   );
 }

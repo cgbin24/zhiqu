@@ -245,7 +245,7 @@ export const EN_WORDS: Record<string, EngWord> = {
   improve: { word: 'improve', phonetic: '/ɪmˈpruːv/', zh: '提升', example: 'Practice improves your English.', exampleZh: '练习能提升你的英语。' },
 };
 
-/** 每日一句池（按日期确定性轮换） */
+/** 每日一句池（按日期确定性轮换，30 句每月不重样） */
 export const EN_DAILY: { en: string; zh: string; phrases: { p: string; zh: string }[] }[] = [
   { en: 'Practice makes perfect.', zh: '熟能生巧。', phrases: [{ p: 'practice', zh: '练习' }, { p: 'makes perfect', zh: '造就完美' }] },
   { en: 'Every journey begins with a single step.', zh: '千里之行，始于足下。', phrases: [{ p: 'journey', zh: '旅程' }, { p: 'a single step', zh: '一步' }] },
@@ -254,6 +254,29 @@ export const EN_DAILY: { en: string; zh: string; phrases: { p: string; zh: strin
   { en: 'Where there is a will, there is a way.', zh: '有志者事竟成。', phrases: [{ p: 'will', zh: '意志' }, { p: 'a way', zh: '方法/道路' }] },
   { en: 'Actions speak louder than words.', zh: '行动胜于言辞。', phrases: [{ p: 'actions', zh: '行动' }, { p: 'louder than words', zh: '比言语更响亮' }] },
   { en: 'The best time to learn is now.', zh: '学习的最佳时机就是现在。', phrases: [{ p: 'the best time', zh: '最佳时机' }, { p: 'now', zh: '现在' }] },
+  { en: 'Rome was not built in a day.', zh: '罗马不是一天建成的。', phrases: [{ p: 'Rome', zh: '罗马' }, { p: 'built', zh: '建成' }, { p: 'in a day', zh: '一天之内' }] },
+  { en: 'Knowledge is power.', zh: '知识就是力量。', phrases: [{ p: 'knowledge', zh: '知识' }, { p: 'power', zh: '力量' }] },
+  { en: 'Never too old to learn.', zh: '活到老，学到老。', phrases: [{ p: 'never too old', zh: '从不嫌老' }, { p: 'learn', zh: '学习' }] },
+  { en: 'Lost time is never found again.', zh: '岁月既往，一去不回。', phrases: [{ p: 'lost time', zh: '逝去的时光' }, { p: 'found again', zh: '找回' }] },
+  { en: 'Easier said than done.', zh: '说来容易做来难。', phrases: [{ p: 'easier', zh: '更容易' }, { p: 'said', zh: '说' }, { p: 'done', zh: '做' }] },
+  { en: 'Better late than never.', zh: '晚做总比不做强。', phrases: [{ p: 'better late', zh: '晚一点更好' }, { p: 'never', zh: '从不' }] },
+  { en: 'Two heads are better than one.', zh: '人多智广。', phrases: [{ p: 'two heads', zh: '两个人' }, { p: 'better than', zh: '胜过' }] },
+  { en: 'Practice what you preach.', zh: '言行一致。', phrases: [{ p: 'practice', zh: '实践' }, { p: 'preach', zh: '宣扬' }] },
+  { en: 'The early bird catches the worm.', zh: '早起的鸟儿有虫吃。', phrases: [{ p: 'early bird', zh: '早起的鸟' }, { p: 'catches', zh: '捕捉' }, { p: 'worm', zh: '虫子' }] },
+  { en: 'Many hands make light work.', zh: '人多力量大。', phrases: [{ p: 'many hands', zh: '许多帮手' }, { p: 'light work', zh: '轻省的活' }] },
+  { en: 'Do not judge a book by its cover.', zh: '不要以貌取人。', phrases: [{ p: 'judge', zh: '评判' }, { p: 'cover', zh: '封面' }] },
+  { en: 'When in Rome, do as the Romans do.', zh: '入乡随俗。', phrases: [{ p: 'in Rome', zh: '在罗马' }, { p: 'as the Romans do', zh: '像罗马人那样做' }] },
+  { en: 'Success is a journey, not a destination.', zh: '成功是旅程，不是终点。', phrases: [{ p: 'success', zh: '成功' }, { p: 'journey', zh: '旅程' }, { p: 'destination', zh: '终点' }] },
+  { en: 'Little strokes fell great oaks.', zh: '滴水穿石。', phrases: [{ p: 'little strokes', zh: '轻轻的敲击' }, { p: 'great oaks', zh: '大橡树' }] },
+  { en: 'Nothing worth having comes easy.', zh: '值得拥有的从不易得。', phrases: [{ p: 'worth having', zh: '值得拥有' }, { p: 'comes easy', zh: '轻易得到' }] },
+  { en: 'Every cloud has a silver lining.', zh: '乌云背后有阳光。', phrases: [{ p: 'cloud', zh: '乌云' }, { p: 'silver lining', zh: '一线银光' }] },
+  { en: 'Fortune favors the bold.', zh: '好运眷顾勇者。', phrases: [{ p: 'fortune', zh: '好运' }, { p: 'favors', zh: '眷顾' }, { p: 'bold', zh: '勇敢者' }] },
+  { en: 'Fall seven times, stand up eight.', zh: '跌倒七次，站起来八次。', phrases: [{ p: 'fall', zh: '跌倒' }, { p: 'stand up', zh: '站起' }] },
+  { en: 'The secret of getting ahead is getting started.', zh: '领先的秘诀在于开始行动。', phrases: [{ p: 'secret', zh: '秘诀' }, { p: 'getting ahead', zh: '领先' }, { p: 'getting started', zh: '着手开始' }] },
+  { en: 'Quality over quantity.', zh: '质量胜于数量。', phrases: [{ p: 'quality', zh: '质量' }, { p: 'quantity', zh: '数量' }] },
+  { en: 'A little progress each day adds up to big results.', zh: '每天一点进步，累积成大成果。', phrases: [{ p: 'progress', zh: '进步' }, { p: 'adds up to', zh: '累积成' }, { p: 'results', zh: '成果' }] },
+  { en: 'Dream big and dare to fail.', zh: '敢于梦想，敢于失败。', phrases: [{ p: 'dream big', zh: '敢于梦想' }, { p: 'dare to fail', zh: '敢于失败' }] },
+  { en: 'Stars can not shine without darkness.', zh: '没有黑暗，星星无法闪耀。', phrases: [{ p: 'stars', zh: '星星' }, { p: 'shine', zh: '闪耀' }, { p: 'darkness', zh: '黑暗' }] },
 ];
 
 /** 新闻精选池（回退内容；实时新闻走 HN API）。snippet = 英文摘要速览（可朗读） */
