@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
 import { RotateCcw, Smartphone, X } from 'lucide-react';
 import { ArkSession, type RNode } from '@/judge/arkts-sim';
 
 /**
  * ArkUI 预览模拟器 —— 鸿蒙真机外观 + 悬浮窗模式。
  *
- * 停靠模式：嵌在关卡页编辑器下方；点击独立启动按钮（📱）切换为悬浮窗，
- * 拖拽标题栏可在页面内自由移动，✕ 返回停靠。
+ * 停靠模式：嵌在关卡页编辑器下方；点击独立启动按钮（📱）分离为悬浮窗
+ * （从停靠位置"起飞"的位移动画），拖拽标题栏可在页面内自由移动，
+ * ✕ 关闭时按原路径"归位"回停靠（带恢复动画）——同一模拟器的两种形态互斥存在。
  * 数据流：编辑器代码 → ArkSession（解析 + 构建 + 入口页）→ 渲染树 → DOM 镜像；
  * 预览里的点击/输入直接驱动会话状态管线，renderCounts 与判题共用同一语义。
  */
@@ -181,8 +183,13 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
   const [floating, setFloating] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [posInit, setPosInit] = useState(false);
+  /** 恢复中：✕ 触发后沿原路径飞回停靠位，动画完成再卸载悬浮窗 */
+  const [restoring, setRestoring] = useState(false);
   const dragRef = useRef<{ sx: number; sy: number; ox: number; oy: number } | null>(null);
   const floatRef = useRef<HTMLDivElement>(null);
+  /** 分离瞬间停靠手机框的快照（位移/缩放动画的起点与恢复终点） */
+  const originRef = useRef<{ dx: number; dy: number; scale: number } | null>(null);
+  const dockFrameRef = useRef<HTMLDivElement>(null);
 
   const build = useCallback(() => {
     sessionRef.current = new ArkSession(source, runtime ?? '{}');
@@ -227,15 +234,30 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
   };
   const onDragEnd = () => { dragRef.current = null; };
 
+  /** 分离：记录停靠手机框快照 → 悬浮窗从该位置"起飞"到位（framer 弹簧动画） */
   const openFloating = () => {
-    if (!posInit) {
-      // 初始位置：视口右缘居中
-      const w = 320;
-      const h = 560;
-      setPos({ x: Math.max(8, window.innerWidth - w - 24), y: Math.max(8, Math.round((window.innerHeight - h) / 2)) });
-      setPosInit(true);
-    }
+    const w = 350;
+    const h = 620;
+    const final = posInit
+      ? pos
+      : { x: Math.max(8, window.innerWidth - w - 24), y: Math.max(8, Math.round((window.innerHeight - h) / 2)) };
+    const r = dockFrameRef.current?.getBoundingClientRect();
+    originRef.current = r
+      ? { dx: r.left - final.x, dy: r.top - final.y, scale: Math.max(0.4, r.width / 350) }
+      : null;
+    setPos(final);
+    setPosInit(true);
+    setRestoring(false);
     setFloating(true);
+  };
+
+  /** 恢复：沿分离路径飞回停靠位，动画完成后卸载悬浮窗、停靠面板淡入 */
+  const closeFloating = () => {
+    if (originRef.current) {
+      setRestoring(true);
+    } else {
+      setFloating(false);
+    }
   };
 
   const session = sessionRef.current;
@@ -440,12 +462,20 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
 
   return (
     <div className="relative">
-      {/* ===== 悬浮窗模式（fixed，可拖拽） ===== */}
+      {/* ===== 悬浮窗模式（fixed，可拖拽；分离/恢复带位移动画） ===== */}
       {floating && (
-        <div
+        <motion.div
           ref={floatRef}
           className="fixed z-[90] rounded-2xl border border-[#0a59f7]/40 bg-night-900 shadow-[0_20px_60px_rgba(2,6,23,0.8)]"
-          style={{ left: pos.x, top: pos.y, width: 350 }}
+          style={{ left: pos.x, top: pos.y, width: 350, transformOrigin: 'top left' }}
+          initial={originRef.current
+            ? { x: originRef.current.dx, y: originRef.current.dy, scale: originRef.current.scale, opacity: 0.5 }
+            : { opacity: 0, scale: 0.9, y: 14 }}
+          animate={restoring && originRef.current
+            ? { x: originRef.current.dx, y: originRef.current.dy, scale: originRef.current.scale, opacity: 0.45 }
+            : { x: 0, y: 0, scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 340, damping: 30 }}
+          onAnimationComplete={() => { if (restoring) { setFloating(false); setRestoring(false); } }}
         >
           {/* 拖拽标题栏 */}
           <div
@@ -459,7 +489,7 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
             <span className="text-[9px] text-slate-500">拖拽移动</span>
             <div className="flex-1" />
             <button
-              onClick={() => setFloating(false)}
+              onClick={closeFloating}
               className="flex h-5 w-5 items-center justify-center rounded-full bg-night-700 text-slate-400 transition-colors hover:bg-red-500/30 hover:text-red-300"
               aria-label="关闭悬浮窗"
             >
@@ -481,7 +511,7 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
               </pre>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* ===== 独立启动按钮（视口右缘固定） ===== */}
@@ -500,9 +530,14 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
       {/* ===== 停靠面板 ===== */}
       {/* 悬浮模式下停靠面板整体隐藏：悬浮窗与停靠面板是同一个模拟器的两种交互形态，
           同时存在会造成"页面里还有一个模拟器"的异常（数据/交互双份）。
-          悬浮窗右上角 ✕ 关闭即恢复停靠。 */}
+          悬浮窗右上角 ✕ 触发"归位"动画后恢复停靠（面板淡入）。 */}
       {!floating && (
-        <div className="rounded-xl border border-night-700 bg-night-900/80 overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 12, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="rounded-xl border border-night-700 bg-night-900/80 overflow-hidden"
+        >
           <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-night-700 bg-night-850">
             <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
               <Smartphone size={13} className="text-[#60a5fa]" /> ArkUI 预览模拟器
@@ -523,14 +558,16 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
                 mx-auto 替代 justify-center，溢出时左侧内容仍可达 */}
             <div className="overflow-x-auto bg-gradient-to-b from-night-950 to-night-900 p-4 lg:w-[400px] lg:shrink-0">
               <div className="mx-auto w-fit">
-                <PhoneFrame>{screen}</PhoneFrame>
+                <div ref={dockFrameRef}>
+                  <PhoneFrame>{screen}</PhoneFrame>
+                </div>
               </div>
             </div>
             <div className="flex-1 border-t border-night-700 p-3 bg-night-900/60 lg:border-t-0 lg:border-l">
               {sidePanel}
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
     </div>
   );

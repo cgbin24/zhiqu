@@ -331,6 +331,251 @@ struct Index {
   }
 }`,
     },
+    {
+      id: 'tictactoe',
+      name: '井字棋',
+      desc: '3×3 棋盘 + 落子切换 + 连线判胜：小游戏状态机完整示范',
+      code: `@Entry
+@Component
+struct Index {
+  @State board: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+  @State turn: number = 1
+  @State winner: string = ''
+
+  checkWin(): number {
+    const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]
+    for (const line of L) {
+      const a = this.board[line[0]]
+      const b = this.board[line[1]]
+      const c = this.board[line[2]]
+      if (a !== 0 && a === b && b === c) return a
+    }
+    return 0
+  }
+
+  press(i: number) {
+    if (this.winner !== '' || this.board[i] !== 0) return
+    this.board = this.board.map((x: number, j: number) => j === i ? this.turn : x)
+    const w = this.checkWin()
+    if (w !== 0) {
+      this.winner = w === 1 ? '✕ 获胜！' : '○ 获胜！'
+    } else if (!this.board.includes(0)) {
+      this.winner = '平局，棋逢对手'
+    } else {
+      this.turn = this.turn === 1 ? 2 : 1
+    }
+  }
+
+  restart() {
+    this.board = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+    this.turn = 1
+    this.winner = ''
+  }
+
+  cell(i: number) {
+    const v = this.board[i]
+    return v === 1 ? '✕' : (v === 2 ? '○' : '')
+  }
+
+  bg(i: number) {
+    return this.board[i] === 0 ? '#1e293b' : (this.board[i] === 1 ? '#0a59f7' : '#334155')
+  }
+
+  build() {
+    Column({ space: 12 }) {
+      Text('⭕ 井字棋')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#e2e8f0')
+      Text(this.winner === '' ? \`轮到 \${this.turn === 1 ? '✕' : '○'} 落子\` : this.winner)
+        .fontSize(14)
+        .fontColor(this.winner === '' ? '#94a3b8' : '#34d399')
+      Row({ space: 6 }) {
+        Button(this.cell(0)).width(56).height(56).fontSize(22).backgroundColor(this.bg(0)).onClick(() => this.press(0))
+        Button(this.cell(1)).width(56).height(56).fontSize(22).backgroundColor(this.bg(1)).onClick(() => this.press(1))
+        Button(this.cell(2)).width(56).height(56).fontSize(22).backgroundColor(this.bg(2)).onClick(() => this.press(2))
+      }
+      Row({ space: 6 }) {
+        Button(this.cell(3)).width(56).height(56).fontSize(22).backgroundColor(this.bg(3)).onClick(() => this.press(3))
+        Button(this.cell(4)).width(56).height(56).fontSize(22).backgroundColor(this.bg(4)).onClick(() => this.press(4))
+        Button(this.cell(5)).width(56).height(56).fontSize(22).backgroundColor(this.bg(5)).onClick(() => this.press(5))
+      }
+      Row({ space: 6 }) {
+        Button(this.cell(6)).width(56).height(56).fontSize(22).backgroundColor(this.bg(6)).onClick(() => this.press(6))
+        Button(this.cell(7)).width(56).height(56).fontSize(22).backgroundColor(this.bg(7)).onClick(() => this.press(7))
+        Button(this.cell(8)).width(56).height(56).fontSize(22).backgroundColor(this.bg(8)).onClick(() => this.press(8))
+      }
+      Button('重新开始')
+        .fontSize(13)
+        .backgroundColor('#7c5cf0')
+        .onClick(() => this.restart())
+    }
+    .padding(16)
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}`,
+    },
+    {
+      id: 'quiz',
+      name: '小测验',
+      desc: '数组数据 + 选项高亮 + 计分与结算页：多状态联动的典型结构',
+      code: `class QA {
+  q: string
+  options: string[]
+  answer: number
+
+  constructor(q: string, options: string[], answer: number) {
+    this.q = q
+    this.options = options
+    this.answer = answer
+  }
+}
+
+@Entry
+@Component
+struct Index {
+  @State questions: QA[] = [
+    new QA('ArkUI 中声明界面结构的方法叫？', ['build()', 'main()', 'init()'], 0),
+    new QA('哪个装饰器让界面随数据自动刷新？', ['@Component', '@State', '@Entry'], 1),
+    new QA('竖向排列的容器是？', ['Row', 'Stack', 'Column'], 2)
+  ]
+  @State idx: number = 0
+  @State score: number = 0
+  @State picked: number = -1
+  @State finished: boolean = false
+
+  pick(i: number) {
+    if (this.picked !== -1) return
+    this.picked = i
+    if (i === this.questions[this.idx].answer) {
+      this.score = this.score + 1
+    }
+  }
+
+  next() {
+    if (this.idx + 1 >= this.questions.length) {
+      this.finished = true
+    } else {
+      this.idx = this.idx + 1
+      this.picked = -1
+    }
+  }
+
+  restart() {
+    this.idx = 0
+    this.score = 0
+    this.picked = -1
+    this.finished = false
+  }
+
+  build() {
+    Column({ space: 14 }) {
+      if (this.finished) {
+        Text('🎉 答题结束')
+          .fontSize(22)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#e2e8f0')
+        Text(\`得分：\${this.score} / \${this.questions.length}\`)
+          .fontSize(18)
+          .fontColor('#fbbf24')
+        Button('再来一轮')
+          .backgroundColor('#22c55e')
+          .onClick(() => this.restart())
+      } else {
+        Text(\`第 \${this.idx + 1} 题 · 已得 \${this.score} 分\`)
+          .fontSize(12)
+          .fontColor('#64748b')
+        Text(this.questions[this.idx].q)
+          .fontSize(16)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#e2e8f0')
+        ForEach(this.questions[this.idx].options, (opt: string, i: number) => {
+          Button(\`\${i + 1}. \${opt}\`)
+            .fontSize(14)
+            .width('100%')
+            .backgroundColor(this.picked === -1 ? '#1e293b' : (i === this.questions[this.idx].answer ? '#22c55e' : (i === this.picked ? '#7c3aed' : '#1e293b')))
+            .onClick(() => this.pick(i))
+        }, (opt: string) => opt)
+        if (this.picked !== -1) {
+          Text(this.picked === this.questions[this.idx].answer ? '回答正确！' : '再想想～')
+            .fontSize(13)
+            .fontColor(this.picked === this.questions[this.idx].answer ? '#34d399' : '#f87171')
+          Button('下一题')
+            .fontSize(14)
+            .backgroundColor('#7c5cf0')
+            .onClick(() => this.next())
+        }
+      }
+    }
+    .padding(16)
+    .height('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+}`,
+    },
+    {
+      id: 'bmi',
+      name: 'BMI 计算器',
+      desc: 'TextInput 数值换算 + 健康区间判定：表单型应用的完整流程',
+      code: `@Entry
+@Component
+struct Index {
+  @State h: string = '170'
+  @State w: string = '60'
+  @State bmi: string = ''
+
+  calc() {
+    const hh = Number(this.h) / 100
+    const ww = Number(this.w)
+    if (hh <= 0 || ww <= 0) {
+      this.bmi = '请输入有效数值'
+      return
+    }
+    this.bmi = (ww / (hh * hh)).toFixed(1)
+  }
+
+  level(): string {
+    const v = Number(this.bmi)
+    if (isNaN(v) || this.bmi === '') return ''
+    if (v < 18.5) return '偏瘦，要多吃饭'
+    if (v < 24) return '正常，继续保持'
+    if (v < 28) return '偏胖，注意运动'
+    return '肥胖，管住嘴迈开腿'
+  }
+
+  build() {
+    Column({ space: 12 }) {
+      Text('💊 BMI 计算器')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#e2e8f0')
+      TextInput({ placeholder: '身高（cm）', text: this.h })
+        .onChange((v: string) => {
+          this.h = v
+        })
+      TextInput({ placeholder: '体重（kg）', text: this.w })
+        .onChange((v: string) => {
+          this.w = v
+        })
+      Button('计算 BMI')
+        .fontSize(15)
+        .backgroundColor('#7c5cf0')
+        .onClick(() => this.calc())
+      Text(this.bmi === '' ? '填写身高体重后点「计算」' : \`BMI：\${this.bmi}\`)
+        .fontSize(18)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#fbbf24')
+      Text(this.level())
+        .fontSize(13)
+        .fontColor('#94a3b8')
+    }
+    .padding(16)
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+  }
+}`,
+    },
   ],
   go: [
     {
@@ -354,6 +599,42 @@ func main() {
 	}
 }`,
     },
+    {
+      id: 'conc',
+      name: '并发与通道',
+      desc: 'goroutine + WaitGroup + Mutex：Go 的招牌能力',
+      code: `package main
+
+import (
+	"fmt"
+	"sort"
+	"sync"
+)
+
+func main() {
+	results := make([]string, 0)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+
+	langs := []string{"ArkTS", "Go", "Rust", "C++"}
+	for _, l := range langs {
+		wg.Add(1)
+		go func(name string) {
+			defer wg.Done()
+			mu.Lock()
+			results = append(results, "你好，"+name)
+			mu.Unlock()
+		}(l)
+	}
+
+	wg.Wait()
+	sort.Strings(results)
+	for _, s := range results {
+		fmt.Println(s)
+	}
+	fmt.Println("共", len(results), "条问候")
+}`,
+    },
   ],
   rust: [
     {
@@ -371,6 +652,41 @@ func main() {
             4..=6 => println!("{}: 中", n),
             _ => println!("{}: 大", n),
         }
+    }
+}`,
+    },
+    {
+      id: 'struct',
+      name: '结构体与 impl',
+      desc: 'struct、impl 方法、可变借用（云端真实编译运行）',
+      code: `struct Player {
+    name: String,
+    hp: i32,
+}
+
+impl Player {
+    fn new(name: &str, hp: i32) -> Self {
+        Player { name: name.to_string(), hp }
+    }
+    fn hit(&mut self, dmg: i32) {
+        self.hp = (self.hp - dmg).max(0);
+    }
+    fn alive(&self) -> bool {
+        self.hp > 0
+    }
+}
+
+fn main() {
+    let mut p = Player::new("冒险者", 100);
+    println!("{} 出场，HP {}", p.name, p.hp);
+    p.hit(30);
+    println!("受到 30 伤害，HP {}", p.hp);
+    p.hit(80);
+    println!("再受 80 伤害，HP {}", p.hp);
+    if p.alive() {
+        println!("{} 还在战斗", p.name);
+    } else {
+        println!("{} 倒下了……", p.name);
     }
 }`,
     },
@@ -401,6 +717,39 @@ int main() {
     return 0;
 }`,
     },
+    {
+      id: 'wordfreq',
+      name: '类与词频统计',
+      desc: 'map、istringstream、结构化绑定（云端真实编译运行）',
+      code: `#include <iostream>
+#include <map>
+#include <sstream>
+#include <string>
+
+class WordCounter {
+    std::map<std::string, int> freq;
+public:
+    void feed(const std::string& text) {
+        std::istringstream in(text);
+        std::string w;
+        while (in >> w) {
+            freq[w]++;
+        }
+    }
+    void report() {
+        for (const auto& [word, count] : freq) {
+            std::cout << word << ": " << count << "\\n";
+        }
+    }
+};
+
+int main() {
+    WordCounter counter;
+    counter.feed("arkts go arkts rust go arkts");
+    counter.report();
+    return 0;
+}`,
+    },
   ],
   javascript: [
     {
@@ -424,21 +773,73 @@ console.log(\`荣誉榜：\${honor}\`);
 console.log(\`第一名：\${best.name}（\${best.score} 分）\`);
 console.log(\`平均分：\${Math.round(students.reduce((t, s) => t + s.score, 0) / students.length)}\`);`,
     },
+    {
+      id: 'todoclass',
+      name: '类与 Map',
+      desc: 'class、Map、链式调用（浏览器内即时执行）',
+      code: `class TodoApp {
+  constructor() {
+    this.items = new Map();
+  }
+  add(id, text) {
+    this.items.set(id, { text, done: false });
+    return this;
+  }
+  finish(id) {
+    const item = this.items.get(id);
+    if (item) item.done = true;
+    return this;
+  }
+  report() {
+    const list = [...this.items.entries()].map(([id, it]) => \`\${id}. \${it.text}\${it.done ? " ✓" : ""}\`);
+    const done = [...this.items.values()].filter((it) => it.done).length;
+    return { list, done, total: this.items.size };
+  }
+}
+
+const app = new TodoApp().add(1, "学完状态管理").add(2, "写一个 demo").finish(1);
+const r = app.report();
+console.log(r.list.join("\\n"));
+console.log(\`完成 \${r.done}/\${r.total}\`);`,
+    },
   ],
   bash: [
     {
       id: 'pipeline',
-      name: '管道与过滤',
-      desc: 'echo/date/管道过滤/统计（本地终端模拟器执行）',
+      name: '管道与统计',
+      desc: 'wc 计数、grep 过滤、管道组合（本地终端模拟器执行）',
       code: `echo "=== 每日签到 ==="
 echo "Hello, Linux!"
 date
 
-echo "=== 管道演示 ==="
-echo -e "banana\\napple\\ncherry\\napple" | sort | uniq -c
+echo "=== 管道统计 ==="
+echo "Hello, Linux!" | wc -c
+echo "one two three four" | wc -w
 
 echo "=== 关键字过滤 ==="
-echo -e "info: 启动完成\\nwarn: 内存偏高\\ninfo: 服务就绪\\nerror: 连接失败" | grep "error"`,
+echo "info: 启动完成" | grep "info"
+echo "error: 连接失败" | grep "error"
+
+echo "=== 当前状态 ==="
+whoami
+pwd`,
+    },
+    {
+      id: 'release',
+      name: '发布检查',
+      desc: '多步检查流程：whoami/pwd/date/grep 组合（本地终端模拟器执行）',
+      code: `echo "=== 发布前检查 ==="
+echo "[1/3] 检查用户环境"
+whoami
+pwd
+
+echo "[2/3] 检查系统时间"
+date
+
+echo "[3/3] 内容自检"
+echo "release v1.0.0 ready" | grep "ready"
+
+echo "全部检查通过，可以发布"`,
     },
   ],
 };
