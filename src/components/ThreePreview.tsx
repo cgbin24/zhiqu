@@ -37,7 +37,11 @@ export function ThreePreview({
 
   // 生成/释放 blob URL
   useEffect(() => {
-    const blob = new Blob([debounced], { type: 'text/html' });
+    // blob 页面的模块解析 base 是 blob 自身，/vendor/... 相对路径无法定位 ——
+    // 注入前把自托管路径重写为完整绝对 URL（import 语句与 importmap 一并覆盖）
+    const origin = window.location.origin;
+    const resolved = debounced.replace(/(['"])(\/vendor\/)/g, `$1${origin}$2`);
+    const blob = new Blob([resolved], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     setBlobUrl(url);
     return () => URL.revokeObjectURL(url);
