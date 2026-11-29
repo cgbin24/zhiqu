@@ -1,22 +1,25 @@
 /**
- * 英语 TTS 引擎 —— 国内可直达的免费音频接口优先，简单可靠。
+ * 英语 TTS 引擎 —— 经 /api/tts Pages Function 代理的免费音频接口，简单可靠。
  *
- * 端点优先级（全部无需 Key，Audio 元素直接播放跨域音频，不加 crossOrigin）：
- * 1. 百度翻译 TTS —— 国内秒开，发音自然（首选）
- * 2. 有道词典 TTS —— 备用英文朗读
- * 3. 浏览器 speechSynthesis —— 系统语音兜底（等待异步 voices 加载）
+ * 为什么走代理（浏览器直连的两大死穴，均经生产实测确认）：
+ * 1. 百度翻译 TTS 按 Referer 防盗链：Audio 元素携带站点 Referer 会被返回
+ *    0 字节 HTML（MediaError code 4）；服务器端请求不带 Referer 则正常。
+ * 2. 有道词典 TTS 对句子请求偶发 HTTP 500（单词正常）。
+ *
+ * 代理返回同源音频字节 → blob → objectURL 播放（blob 播放 100% 可靠，
+ * 无 CORS/Referer/防盗链问题），响应带浏览器缓存，重复朗读零延迟。
+ *
+ * 降级链：百度代理 → 有道代理 → 浏览器英文语音 → 浏览器双语中文语音兜底。
  *
  * 关键正确性约束：同一时刻只播一条；任何新播放先 stopAllAudio()（代际 +1 作废
- * 旧回调）再取当前代际作为本条 seq —— 播放完成的 onended 用「当前代际 === seq」
- * 判定成功。绝不能在取 seq 之后再 bump 代际，否则成功也会被误判为失败，
- * 导致连环重试叠加播放（重复怪声/卡顿/误报不支持朗读）。
- *
- * 顺序队列（speakSequence）：行与行之间不 bump 代际；任何用户触发的 speak()
- * 会 bump 并清除队列令牌，队列在下一行前检测到令牌失效立即终止。
+ * 旧回调）再取当前代际作为本条 seq。绝不能在取 seq 之后再 bump 代际，否则成功
+ * 也会被误判为失败，导致连环重试叠加播放（重复怪声/卡顿/误报不支持朗读）。
+ * 顺序队列（speakSequence）：行与行之间不 bump 代际；用户直接 speak() 会 bump
+ * 并清除队列令牌，队列在下一行前检测到令牌失效立即终止。
  */
 
 export interface SpeakOptions {
-  /** 语速 0.5 ~ 1.5（默认 0.9；音频端点的语速已折算进 URL 参数，勿再二次减速） */
+  /** 语速 0.5 ~ 1.5（默认 0.9；折算为百度 spd 1-5 参数） */
   rate?: number;
   onEnd?: () => void;
 }
@@ -42,19 +45,29 @@ function stopAllAudio(): void {
   }
 }
 
-/* ---------------- 音频 TTS 端点 ---------------- */
+/* ---------------- 代理音频抓取 ---------------- */
 
-function baiduTTS(text: string, rate: number): string {
-  const spd = Math.max(1, Math.min(5, Math.round(rate * 3.33)));
-  return `https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(text)}&spd=${spd}&source=web`;
+/** 经 /api/tts 抓取音频并转 blob objectURL；失败/超时返回 null */
+async function fetchProxiedAudio(engine: 'baidu' | 'youdao', text: string, spd: number, timeoutMs: number): Promise<string | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`/api/tts?engine=${engine}&spd=${spd}&text=${encodeURIComponent(text)}`, { signal: ctrl.signal });
+    if (!res.ok) return null;
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('audio')) return null;
+    const blob = await res.blob();
+    if (blob.size < 512) return null; // 代理层错误返回的是小体积 JSON
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-function youdaoTTS(text: string): string {
-  return `https://dict.youdao.com/dictvoice?type=2&audio=${encodeURIComponent(text)}`;
-}
-
-/** 播放单个音频 URL。seq 为调用方代际；启动超时/加载错误视为端点不可用。 */
-function playAudioUrl(url: string, seq: number, startTimeoutMs: number): Promise<boolean> {
+/** 播放单个音频 URL（blob 或 http）。seq 为调用方代际；启动超时/媒体错误视为失败。 */
+function playUrl(url: string, seq: number, startTimeoutMs: number): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     let audio: HTMLAudioElement;
     try {
@@ -109,14 +122,19 @@ function speakBrowser(text: string, rate: number, seq: number): Promise<boolean>
   return new Promise<boolean>((resolve) => {
     if (typeof speechSynthesis === 'undefined') { resolve(false); return; }
     try {
-      const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
+      const voices = speechSynthesis.getVoices();
       if (voices.length === 0) { resolve(false); return; }
+      // 优先英文语音包；无英文包时用中文双语语音兜底（Windows 中文语音可读英文，有声胜于无声）
+      const en = voices.filter((v) => v.lang.startsWith('en'));
       const qualityOrder = ['Google US English', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira', 'Samantha', 'Alex'];
-      const voice = qualityOrder.map((q) => voices.find((v) => v.name.includes(q))).find(Boolean) ?? voices[0];
+      const voice = qualityOrder.map((q) => en.find((v) => v.name.includes(q))).find(Boolean)
+        ?? en[0]
+        ?? voices.find((v) => v.lang.startsWith('zh'))
+        ?? null;
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'en-US';
+      utter.lang = voice && voice.lang.startsWith('en') ? 'en-US' : (voice?.lang ?? 'en-US');
       utter.rate = rate;
-      utter.voice = voice;
+      if (voice) utter.voice = voice;
       utter.onend = () => resolve(generation === seq);
       utter.onerror = () => resolve(false);
       speechSynthesis.speak(utter);
@@ -126,19 +144,31 @@ function speakBrowser(text: string, rate: number, seq: number): Promise<boolean>
   });
 }
 
-/* ---------------- 内部：按既定代际朗读一句（三轮降级） ---------------- */
+/* ---------------- 内部：按既定代际朗读一句（多级降级） ---------------- */
 
 /** 不修改代际地播放一句；被打断（generation !== seq）或全部端点失败返回 false */
 async function speakAt(text: string, rate: number, seq: number, onEnd?: () => void): Promise<boolean> {
-  // 1) 百度翻译 TTS（国内最稳，8s 启动超时）
-  if (await playAudioUrl(baiduTTS(text, rate), seq, 8000)) { onEnd?.(); return true; }
+  const spd = Math.max(1, Math.min(5, Math.round(rate * 3.33)));
+
+  // 1) 百度翻译 TTS（代理抓取 8s 超时 + 播放 8s 启动超时）
+  let url = await fetchProxiedAudio('baidu', text, spd, 8000);
+  if (url) {
+    const ok = await playUrl(url, seq, 8000);
+    URL.revokeObjectURL(url);
+    if (ok) { onEnd?.(); return true; }
+  }
   if (generation !== seq) return false;
 
-  // 2) 有道词典 TTS（备用，5s 启动超时）
-  if (await playAudioUrl(youdaoTTS(text), seq, 5000)) { onEnd?.(); return true; }
+  // 2) 有道词典 TTS（备用）
+  url = await fetchProxiedAudio('youdao', text, spd, 6000);
+  if (url) {
+    const ok = await playUrl(url, seq, 6000);
+    URL.revokeObjectURL(url);
+    if (ok) { onEnd?.(); return true; }
+  }
   if (generation !== seq) return false;
 
-  // 3) 浏览器 speechSynthesis（等待 voices 异步加载后兜底）
+  // 3) 浏览器 speechSynthesis（英文语音包优先，中文双语兜底）
   if (await waitForVoices(1500)) {
     const browser = await speakBrowser(text, rate, seq);
     if (browser) { onEnd?.(); return true; }
@@ -148,7 +178,7 @@ async function speakAt(text: string, rate: number, seq: number, onEnd?: () => vo
 
 /* ---------------- 对外接口 ---------------- */
 
-/** 朗读英文文本 —— 百度 TTS 首选，有道备用，浏览器系统语音兜底 */
+/** 朗读英文文本 —— 百度代理首选，有道备用，浏览器系统语音兜底 */
 export async function speak(text: string, opts: SpeakOptions = {}): Promise<boolean> {
   const clean = text.trim();
   stopAllAudio(); // 打断一切（含顺序队列）并 bump 代际
