@@ -442,9 +442,37 @@ function DialogueItem({ item, value, onChange }: DialogueProps) {
   };
   const g = useMemo(() => gradeEngItem(item.check, value), [item, value]);
   let blankCounter = -1;
+
+  /** 构建一行用于 TTS 的干净文本：填入参考答案替代 ___N___ 标记 */
+  const speakText = (line: typeof item.lines[number]): string => {
+    if (!line.blank) return line.en;
+    let result = line.en;
+    line.blank.accept.forEach((a, j) => {
+      result = result.replace(new RegExp(`___${j + 1}___`), a);
+    });
+    return result.replace(/___\d*___/g, '').trim();
+  };
+
+  /** 播放完整对话：按顺序朗读全部台词 */
+  const playAll = async () => {
+    for (const line of item.lines) {
+      await speak(speakText(line));
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  };
+
   return (
     <ItemShell item={item}>
-      <div className="mb-3 rounded-xl bg-night-950/60 px-3 py-2 text-xs text-slate-400">场景：{item.sceneZh}</div>
+      <div className="mb-3 flex items-center justify-between">
+        <div className="rounded-xl bg-night-950/60 px-3 py-2 text-xs text-slate-400">场景：{item.sceneZh}</div>
+        <button
+          onClick={() => { void playAll(); }}
+          className="flex items-center gap-1.5 rounded-lg border border-quest-500/40 bg-quest-500/10 px-2.5 py-1 text-xs font-semibold text-quest-300 hover:bg-quest-500/20"
+          title="按顺序朗读完整对话"
+        >
+          <Volume2 size={12} /> 播放完整对话
+        </button>
+      </div>
       <div className="space-y-3">
         {item.lines.map((line, i) => {
           const isB = line.who === 'B';
@@ -456,7 +484,7 @@ function DialogueItem({ item, value, onChange }: DialogueProps) {
               <div className={`max-w-[88%] rounded-2xl px-3 py-2 ${isB ? 'bg-quest-500/15 text-quest-100' : 'bg-night-800 text-slate-200'}`}>
                 <div className="mb-1 flex items-center gap-2">
                   <span className={`text-[10px] font-bold ${isB ? 'text-quest-400' : 'text-sky-400'}`}>{isB ? 'You' : 'Speaker'}</span>
-                  <button onClick={() => speak(line.en)} className="text-slate-400 hover:text-quest-300" title="朗读这句">
+                  <button onClick={() => speak(speakText(line))} className="text-slate-400 hover:text-quest-300" title="朗读这句（含参考答案）">
                     <Volume2 size={12} />
                   </button>
                   <span className="text-[10px] text-slate-500">{line.zh}</span>
