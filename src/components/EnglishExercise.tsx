@@ -444,14 +444,13 @@ function DialogueItem({ item, value, onChange }: DialogueProps) {
   const g = useMemo(() => gradeEngItem(item.check, value), [item, value]);
   let blankCounter = -1;
 
-  /** 构建一行用于 TTS 的干净文本：填入参考答案替代 ___N___ 标记 */
+  /** 构建一行用于 TTS 的干净文本：把本行 ___N___ 标记替换为首选参考答案。
+   *  注意标记号是全对话全局编号（每行只有一个标记），必须按标记本身替换，
+   *  不能按候选数组下标拼接，否则后续行会替换错位（如 "Yes, yes!"）。 */
   const speakText = (line: typeof item.lines[number]): string => {
     if (!line.blank) return line.en;
-    let result = line.en;
-    line.blank.accept.forEach((a, j) => {
-      result = result.replace(new RegExp(`___${j + 1}___`), a);
-    });
-    return result.replace(/___\d*___/g, '').trim();
+    const primary = line.blank.accept[0] ?? '';
+    return line.en.replace(/___\d*___/g, primary).trim();
   };
 
   /** 播放完整对话：按顺序朗读全部台词（逐句等 onend 再播下一句）；再点一次停止 */

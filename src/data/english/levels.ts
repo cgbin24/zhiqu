@@ -176,7 +176,7 @@ export const EN_PARADIGM: Level[] = [
         { who: 'A', en: 'It is tomato soup — very popular!', zh: '是番茄汤——非常受欢迎！' },
         { who: 'B', en: 'Sounds good! We will ___4___ two soups and a pizza.', zh: '听起来不错！我们要两份汤和一份披萨。', blank: { accept: ['have', 'order', 'take'] } },
         { who: 'A', en: 'Excellent choice. It will be ready in 15 minutes.', zh: '好选择。15 分钟后就好。' },
-        { who: 'B', en: '___5___ time! Thank you.', zh: '不着急！谢谢。', blank: { accept: ['no rush', 'take your'] } },
+        { who: 'B', en: '___5___ time! Thank you.', zh: '不着急！谢谢。', blank: { accept: ['take your', 'no rush'] } },
         { who: 'A', en: 'Here are your dishes. Enjoy!', zh: '您的菜来了。请慢用！' },
         { who: 'B', en: 'Wow, this looks ___6___! Thank you.', zh: '哇，看起来太棒了！谢谢。', blank: { accept: ['delicious', 'amazing', 'great'] } },
         { who: 'A', en: 'Was everything ok?', zh: '一切还满意吗？' },
