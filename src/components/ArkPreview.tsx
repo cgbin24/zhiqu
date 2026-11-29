@@ -142,12 +142,12 @@ function PhoneFrame({ children, compact = false }: { children: ReactNode; compac
             <span className="font-mono">{clock}</span>
             <StatusIcons />
           </div>
-          {/* 应用内容 */}
-          <div className={`absolute inset-x-0 bottom-0 top-[30px] overflow-y-auto p-3 text-[13px] leading-relaxed`} style={{ color: '#e2e8f0' }}>
+          {/* 应用内容（bottom 预留底部品牌水印高度并留出呼吸空隙，列表滚动到底时不再被水印文字遮挡） */}
+          <div className={`absolute inset-x-0 bottom-7 top-[30px] overflow-y-auto p-3 text-[13px] leading-relaxed`} style={{ color: '#e2e8f0' }}>
             {children}
           </div>
           {/* HarmonyOS 品牌水印 */}
-          <div className="pointer-events-none absolute bottom-1.5 left-1/2 z-20 -translate-x-1/2 text-[8px] font-bold tracking-[0.25em] text-slate-600">
+          <div className="pointer-events-none absolute bottom-1.5 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap text-[7px] font-bold tracking-[0.2em] text-slate-600">
             HarmonyOS · ARK PREVIEW
           </div>
         </div>
