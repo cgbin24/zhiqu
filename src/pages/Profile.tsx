@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Download, RotateCcw, Upload, User } from 'lucide-react';
+import { Download, Gift, RotateCcw, TicketCheck, Trash2, Upload, User } from 'lucide-react';
 import { ACHIEVEMENTS } from '@/data/achievements';
 import { totalLevels } from '@/data/languages';
 import { getRank } from '@/data/ranks';
+import { clearRedemptions, getRedemptions, redeemCode } from '@/lib/redemption';
 import { emitToast } from '@/lib/toast-bus';
 import { useProgress } from '@/store/progress';
 
@@ -20,7 +21,22 @@ export function Profile() {
 
   const fileRef = useRef<HTMLInputElement>(null);
   const [nameDraft, setNameDraft] = useState(nickname);
+  const [codeDraft, setCodeDraft] = useState('');
+  const [redeeming, setRedeeming] = useState(false);
+  const [redeemed, setRedeemed] = useState(getRedemptions());
   const { rank } = getRank(xp);
+
+  const applyCode = async () => {
+    if (!codeDraft.trim() || redeeming) return;
+    setRedeeming(true);
+    const result = await redeemCode(codeDraft);
+    setRedeeming(false);
+    emitToast({ kind: 'info', text: result.message });
+    if (result.ok) {
+      setCodeDraft('');
+      setRedeemed(getRedemptions());
+    }
+  };
 
   const stats = useMemo(() => {
     const entries = Object.values(levelStats);
@@ -112,6 +128,54 @@ export function Profile() {
           <span className="text-xs text-slate-500">最近 26 周 · 越亮代表当天活动越多</span>
         </div>
         <ActivityHeatmap />
+      </div>
+
+      {/* 兑换码解锁 */}
+      <div className="rounded-2xl border border-night-700 bg-night-900 p-5">
+        <h2 className="mb-1 flex items-center gap-2 font-bold text-slate-100">
+          <Gift size={16} className="text-gold-300" /> 兑换码解锁
+        </h2>
+        <p className="mb-4 text-xs text-slate-500">输入兑换码可提前解锁全部或部分课程 —— 已解锁的关卡立即开放，进度学习不受影响。</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={codeDraft}
+            onChange={(e) => setCodeDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') void applyCode(); }}
+            placeholder="输入兑换码，如 STUDY-FREE-2026"
+            spellCheck={false}
+            className="min-w-0 flex-1 rounded-xl border border-night-600 bg-night-950 px-3 py-2.5 font-mono text-sm uppercase tracking-wide text-slate-100 outline-none placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-600 focus:border-gold-400/60"
+          />
+          <button
+            onClick={() => { void applyCode(); }}
+            disabled={!codeDraft.trim() || redeeming}
+            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-gold-400/15 px-4 py-2.5 text-sm font-semibold text-gold-300 transition-colors hover:bg-gold-400/25 disabled:opacity-40"
+          >
+            <TicketCheck size={14} /> {redeeming ? '校验中…' : '立即兑换'}
+          </button>
+        </div>
+        {redeemed.length > 0 && (
+          <div className="mt-3 space-y-1.5">
+            {redeemed.map((r) => (
+              <div key={r.id} className="flex items-center gap-2 rounded-lg bg-night-950/60 px-3 py-1.5 text-xs">
+                <span className="text-emerald-400">✓</span>
+                <span className="min-w-0 flex-1 truncate text-slate-300">{r.label}</span>
+                <span className="shrink-0 text-[10px] text-slate-600">{new Date(r.redeemedAt).toLocaleDateString()}</span>
+              </div>
+            ))}
+            <button
+              onClick={() => {
+                if (confirm('确定撤销全部兑换解锁吗？未通过进度解锁的关卡将重新上锁。')) {
+                  clearRedemptions();
+                  setRedeemed([]);
+                  emitToast({ kind: 'info', text: '已撤销全部兑换解锁' });
+                }
+              }}
+              className="mt-1 flex items-center gap-1.5 rounded-lg border border-rose-500/30 px-2.5 py-1 text-[11px] font-semibold text-rose-300/80 hover:bg-rose-500/10"
+            >
+              <Trash2 size={11} /> 撤销全部兑换
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 数据管理 */}

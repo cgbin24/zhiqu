@@ -1,5 +1,6 @@
 import { MODULES } from '@/data/modules';
 import type { CourseId, Level, ModuleId, TestCase } from '@/types';
+import { isRedemptionCovering } from '@/lib/redemption';
 import { GO_BASIC } from './go/basic';
 import { GO_PARADIGM } from './go/paradigm';
 import { GO_ADVANCED } from './go/advanced';
@@ -151,7 +152,9 @@ export function isLevelUnlocked(level: Level, completedIds: Set<string>): boolea
   const list = COURSE_ORDER[level.lang];
   const idx = list.findIndex((l) => l.id === level.id);
   if (idx <= 0) return true;
-  return completedIds.has(list[idx - 1].id);
+  if (completedIds.has(list[idx - 1].id)) return true;
+  // 兑换码解锁：全站 / 全语言 / 该关所属模块（我的页面兑换后立即生效）
+  return isRedemptionCovering(level.lang, level.module);
 }
 
 /** 下一关（课程内顺序） */
