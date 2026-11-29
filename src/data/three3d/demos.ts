@@ -2,7 +2,7 @@
  * 3D 沙箱演示库 —— 10 个完整可运行的 Three.js 场景。
  *
  * 运行环境：沙箱 iframe（blob URL，同源），通过 importmap 引入自托管
- * 的 /vendor/three.module.js 与 /vendor/addons/（国内直连可靠）。
+ * 的 /vendor/three.module.js?v=2 与 /vendor/addons/（国内直连可靠）。
  * 所有 demo 代码刻意避开模板字符串，便于以 TS 模板串收录。
  */
 
@@ -27,12 +27,12 @@ canvas{display:block}
 .hud b{color:#c9d6f2}
 .hud i{color:#8fe3c8;font-style:normal}
 </style>
-${importMap ? `<script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>` : ''}
+${importMap ? `<script type="importmap">{"imports":{"three":"/vendor/three.module.js?v=2","three/addons/":"/vendor/addons/"}}</script>` : ''}
 </head>
 <body>
 <div class="hud">${hud}</div>
 <script type="module">
-${/^\s*import\s/m.test(moduleCode) ? '' : importMap ? "import * as THREE from 'three';\n" : "import * as THREE from '/vendor/three.module.js';\n"}${moduleCode}
+${/^\s*import\s/m.test(moduleCode) ? '' : importMap ? "import * as THREE from 'three';\n" : "import * as THREE from '/vendor/three.module.js?v=2';\n"}${moduleCode}
 </script>
 </body>
 </html>`;
@@ -388,7 +388,7 @@ canvas{display:block}
   <div class="card"><div class="v" id="peak">--</div><div class="t">单月峰值（万）</div></div>
   <div class="card"><div class="v" id="trend">--</div><div class="t">环比趋势</div></div>
 </div>
-<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js?v=2"}}</script>
 <script type="module">
 import * as THREE from 'three';
 ${BOOT}
