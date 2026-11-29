@@ -1,17 +1,17 @@
 /**
  * 高质量 TTS 引擎 —— 五级策略 + 顺序队列 + 引擎记忆。
  *
- * 核心修复：
- * - speakBrowser 此前不等 onend 就返回 → playAll 立即触发下一句的 stopAll
- *   取消了刚开始的朗读 → "只播放首个单词"
- * - 改为 speakBrowser 返回 Promise，utter.onend 后才 resolve
- * - speak() 增加 sequential 模式：playAll 逐句等待 onend，不打断前一句
- * - 引擎记忆：首次成功后锁定（StreamElements 可能网络不可达，不反复尝试）
+ * 核心修复（本轮）：
+ * - 移除 Audio 元素的 crossOrigin='anonymous'：Audio 播放跨域音频不需要 CORS 头，
+   加了反而导致服务器不发 CORS 头时音频加载直接失败（StreamElements/Google 全挂）
+ * - speakBrowser 在无 en 语音包时立即返回 false（不再静默无效但返回 true）
+ * - 移除 speakBrowser 的 30s 挂起兜底（正常路径 onend 会在合理时间内触发）
+ * - 引擎记忆只在真正产生声音时才锁定（浏览器无语音包不锁定 browser）
  *
  * 引擎优先级（首次成功后自动锁定）：
  * 1. StreamElements TTS —— 自然人声（Brian/Amy/Emma），3s 启动超时
- * 2. 浏览器 speechSynthesis —— 精确选择 en-US 高质量语音
- * 3. Google Translate TTS —— 备用云端
+ * 2. 浏览器 speechSynthesis —— 有 en 语音包时使用
+ * 3. Google Translate TTS —— 音频 URL 播放（不依赖系统语音包）
  */
 
 export type TTSVoice = 'Brian' | 'Amy' | 'Emma';
@@ -58,28 +58,36 @@ function tryStreamElements(text: string, opts: SpeakOptions, seq: number): Promi
   return playAudioUrl(url, opts, seq, 3000);
 }
 
-/* ---------------- 引擎 2：浏览器 speechSynthesis（等 onend 才 resolve） ---------------- */
+/* ---------------- 引擎 2：浏览器 speechSynthesis ---------------- */
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
 
-function getBestEnVoice(): SpeechSynthesisVoice | null {
-  if (typeof speechSynthesis === 'undefined') return null;
+function getEnVoices(): SpeechSynthesisVoice[] {
+  if (typeof speechSynthesis === 'undefined') return [];
   if (cachedVoices.length === 0) cachedVoices = speechSynthesis.getVoices();
+  return cachedVoices.filter((v) => v.lang.startsWith('en'));
+}
+
+function getBestEnVoice(): SpeechSynthesisVoice | null {
+  const en = getEnVoices();
+  if (en.length === 0) return null;
   const qualityOrder = [
     'Google US English', 'Microsoft Aria Online', 'Microsoft Jenny Online',
     'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira', 'Samantha', 'Alex',
   ];
   for (const q of qualityOrder) {
-    const m = cachedVoices.find((v) => v.name.includes(q));
+    const m = en.find((v) => v.name.includes(q));
     if (m) return m;
   }
-  return cachedVoices.find((v) => v.lang.startsWith('en-US')) ??
-         cachedVoices.find((v) => v.lang.startsWith('en')) ?? null;
+  return en[0];
 }
 
 function speakBrowser(text: string, opts: SpeakOptions, seq: number): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     if (typeof speechSynthesis === 'undefined') { resolve(false); return; }
+    // 无英文语音包 → 立即返回 false，跳到音频 TTS（不要静默无效但返回 true）
+    const voice = getBestEnVoice();
+    if (!voice) { resolve(false); return; }
     try {
       if (!opts.sequential) speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
@@ -87,13 +95,10 @@ function speakBrowser(text: string, opts: SpeakOptions, seq: number): Promise<bo
       utter.rate = opts.rate ?? 0.9;
       utter.pitch = 1;
       utter.volume = 1;
-      const voice = getBestEnVoice();
-      if (voice) utter.voice = voice;
+      utter.voice = voice;
       utter.onend = () => { if (speakSeq === seq) { opts.onEnd?.(); resolve(true); } };
       utter.onerror = () => { if (speakSeq === seq) resolve(false); };
       speechSynthesis.speak(utter);
-      // 安全兜底：30s 后强制 resolve（防引擎异常挂起）
-      setTimeout(() => resolve(true), 30000);
     } catch {
       resolve(false);
     }
@@ -109,12 +114,13 @@ function speakGoogleTTS(text: string, opts: SpeakOptions, seq: number): Promise<
 
 /* ---------------- 音频播放工具（等 onend 才 resolve） ---------------- */
 
+/** 注意：不加 crossOrigin —— Audio 播放跨域音频不需要 CORS 头，
+ *  加了反而导致服务器不发 CORS 头时音频加载直接失败 */
 function playAudioUrl(url: string, opts: SpeakOptions, seq: number, startTimeoutMs: number): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     try {
       if (!opts.sequential) stopAllAudio();
       const audio = new Audio(url);
-      audio.crossOrigin = 'anonymous';
       audio.playbackRate = opts.rate ?? 0.9;
       currentAudio = audio;
       let started = false;
@@ -144,10 +150,8 @@ if (typeof speechSynthesis !== 'undefined') {
 /* ---------------- 对外接口 ---------------- */
 
 /** 浏览器是否有可用的英文语音包 */
-function browserHasEnVoice(): boolean {
-  if (typeof speechSynthesis === 'undefined') return false;
-  if (cachedVoices.length === 0) cachedVoices = speechSynthesis.getVoices();
-  return cachedVoices.some((v) => v.lang.startsWith('en'));
+export function browserHasEnVoice(): boolean {
+  return getEnVoices().length > 0;
 }
 
 /** 朗读英文文本（自动选择最佳可用引擎，支持顺序队列模式） */
@@ -157,7 +161,7 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<bool
 
   // 引擎记忆：首次成功后锁定，后续不再尝试已失败的引擎
   const engine: TTSEngine | null = preferredEngine;
-  if (engine === 'browser') {
+  if (engine === 'browser' && browserHasEnVoice()) {
     return speakBrowser(text, opts, seq);
   }
 
@@ -165,17 +169,16 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<bool
   if (engine === null || engine === 'se') {
     const se = await tryStreamElements(text, opts, seq);
     if (se) { preferredEngine = 'se'; return true; }
-    // SE 失败 → 检查浏览器是否有可用英文语音，有则标记为 browser，否则直接跳到 google
-    if (engine === null) preferredEngine = browserHasEnVoice() ? 'browser' : 'google';
+    // SE 失败 → 不立即锁定，继续尝试后续引擎
   }
 
-  // 浏览器 speechSynthesis（等 onend 才返回 → playAll 顺序正确；无语音包则跳过）
-  if (preferredEngine === 'browser' || (preferredEngine === null && browserHasEnVoice())) {
+  // 浏览器 speechSynthesis（有英文语音包时使用）
+  if (browserHasEnVoice()) {
     const browser = await speakBrowser(text, opts, seq);
     if (browser) { preferredEngine = 'browser'; return true; }
   }
 
-  // Google TTS 兜底（即使上面全部失败也有音频输出）
+  // Google TTS 兜底（音频 URL 播放，不依赖系统语音包，任何环境都能出声）
   preferredEngine = 'google';
   return speakGoogleTTS(text, opts, seq);
 }
