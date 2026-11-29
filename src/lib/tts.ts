@@ -143,6 +143,13 @@ if (typeof speechSynthesis !== 'undefined') {
 
 /* ---------------- 对外接口 ---------------- */
 
+/** 浏览器是否有可用的英文语音包 */
+function browserHasEnVoice(): boolean {
+  if (typeof speechSynthesis === 'undefined') return false;
+  if (cachedVoices.length === 0) cachedVoices = speechSynthesis.getVoices();
+  return cachedVoices.some((v) => v.lang.startsWith('en'));
+}
+
 /** 朗读英文文本（自动选择最佳可用引擎，支持顺序队列模式） */
 export async function speak(text: string, opts: SpeakOptions = {}): Promise<boolean> {
   const seq = nextSeq();
@@ -158,14 +165,17 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<bool
   if (engine === null || engine === 'se') {
     const se = await tryStreamElements(text, opts, seq);
     if (se) { preferredEngine = 'se'; return true; }
-    if (engine === null) preferredEngine = 'browser';
+    // SE 失败 → 检查浏览器是否有可用英文语音，有则标记为 browser，否则直接跳到 google
+    if (engine === null) preferredEngine = browserHasEnVoice() ? 'browser' : 'google';
   }
 
-  // 浏览器 speechSynthesis（等 onend 才返回 → playAll 顺序正确）
-  const browser = await speakBrowser(text, opts, seq);
-  if (browser) { preferredEngine = 'browser'; return true; }
+  // 浏览器 speechSynthesis（等 onend 才返回 → playAll 顺序正确；无语音包则跳过）
+  if (preferredEngine === 'browser' || (preferredEngine === null && browserHasEnVoice())) {
+    const browser = await speakBrowser(text, opts, seq);
+    if (browser) { preferredEngine = 'browser'; return true; }
+  }
 
-  // Google TTS 兜底
+  // Google TTS 兜底（即使上面全部失败也有音频输出）
   preferredEngine = 'google';
   return speakGoogleTTS(text, opts, seq);
 }
