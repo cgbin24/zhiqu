@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyRound, ListChecks, Plus, ShieldAlert, TicketCheck } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, ListChecks, Plus, ShieldAlert, TicketCheck } from 'lucide-react';
 import { emitToast } from '@/lib/toast-bus';
 
 /**
@@ -65,6 +65,7 @@ function scopeTextZh(scope: RedemptionScope): string {
 export function AdminPage() {
   const [adminKey, setAdminKey] = useState('');
   const [keyDraft, setKeyDraft] = useState('');
+  const [showKey, setShowKey] = useState(false);
   const [authed, setAuthed] = useState(false);
 
   // 生成表单
@@ -198,15 +199,26 @@ export function AdminPage() {
         </h2>
         <p className="mb-3 text-xs text-slate-500">密钥保存在本机浏览器，用于调用管理接口（X-Admin-Key）。</p>
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={keyDraft}
-            onChange={(e) => setKeyDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') saveKey(); }}
-            type="password"
-            placeholder="输入 ADMIN_KEY"
-            spellCheck={false}
-            className="min-w-0 flex-1 rounded-xl border border-night-600 bg-night-950 px-3 py-2.5 font-mono text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-quest-500/60"
-          />
+          <div className="relative min-w-0 flex-1">
+            <input
+              value={keyDraft}
+              onChange={(e) => setKeyDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') saveKey(); }}
+              type={showKey ? 'text' : 'password'}
+              placeholder="输入 ADMIN_KEY"
+              spellCheck={false}
+              className="w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2.5 pr-10 font-mono text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-quest-500/60"
+            />
+            <button
+              type="button"
+              onClick={() => setShowKey((v) => !v)}
+              className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-slate-500 transition-colors hover:bg-night-800 hover:text-slate-300"
+              title={showKey ? '隐藏密钥' : '查看密钥'}
+              aria-label={showKey ? '隐藏密钥' : '查看密钥'}
+            >
+              {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          </div>
           <button
             onClick={saveKey}
             className="shrink-0 rounded-xl bg-quest-500/15 px-4 py-2.5 text-sm font-semibold text-quest-300 hover:bg-quest-500/25"
