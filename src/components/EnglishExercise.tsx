@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lightbulb, Volume2 } from 'lucide-react';
-import { SpeakButton, useSpeak } from './SpeakButton';
+import { SpeakButton } from './SpeakButton';
+import { speak as ttsSpeak } from '@/lib/tts';
 import type { EngAnswers, EngItem, EngRuntime } from '@/data/english/types';
 import { boxDots, loadVocab, recordWordResult } from '@/data/english/vocab';
 import { gradeEngItem } from '@/judge/english-sim';
@@ -152,7 +153,7 @@ function DictationItem({ item, value, onChange }: DictationProps) {
 }
 
 function ReadaloudItem({ item, value, onChange }: ReadaloudProps) {
-  const { speak } = useSpeak();
+  const speak = ttsSpeak;
   const [readDone, setReadDone] = useState(false);
   const [checked, setChecked] = useState<null | boolean>(null);
   const g = useMemo(() => gradeEngItem(item.check, value), [item, value]);
@@ -204,7 +205,7 @@ function ReadaloudItem({ item, value, onChange }: ReadaloudProps) {
 
 function ChoiceItem({ item, value, onChange }: ChoiceProps) {
   const [checked, setChecked] = useState<null | boolean>(null);
-  const { speak } = useSpeak();
+  const speak = ttsSpeak;
   const g = useMemo(() => gradeEngItem(item.check, value), [item, value]);
   return (
     <ItemShell item={item}>
@@ -433,7 +434,7 @@ function DialogueItem({ item, value, onChange }: DialogueProps) {
       return Array.isArray(parsed) ? parsed : [];
     } catch { return []; }
   }, [value]);
-  const { speak } = useSpeak();
+  const speak = ttsSpeak;
   const setBlank = (bi: number, v: string) => {
     const next = [...answers];
     next[bi] = v;
