@@ -41,188 +41,241 @@ function mk(
   };
 }
 
-/* ================= 模块一：词汇与拼写 ================= */
+/* ================= 模块一：生存英语 ================= */
 
 export const EN_BASIC: Level[] = [
-  mk(
-    'basic', 1, 'en-basic-1', '问候与介绍 · 带领拼写', 1, 15,
-    ['掌握 5 个高频问候词的拼写', '听音辨认单词', '建立字母提示的拼写习惯'],
-    `## 带领拼写：从"认识"到"写出"
+  mk('basic', 1, 'en-basic-1', '初次见面 · 打招呼与自我介绍', 1, 15,
+    ['学会 5 种打招呼方式', '能自我介绍（名字、来自哪里）', '完成一段初次见面对话'],
+    `## 场景：你在国际交流会上遇见新朋友
 
-背单词最有效的方式不是看，而是**拼写输出**：看中文释义 → 逐字母拼出 → 听音校验。
-
-- 点 🔊 听发音（可多听几遍）
-- 输入拼写后点每题的「校对」即时反馈
-- 卡壳时用「提示一个字母」，但提示会降低本关星级评价
-
-> 💡 每个词都配有例句，先读例句再拼写，记忆更牢固。`,
-    `根据中文释义与例句，拼写出对应的英文单词。全部正确后点「提交评测」。`,
+这是英语学习的起点——**打招呼和自我介绍**是最常用的生存英语。先用拼写掌握核心词汇，然后进入一段真实的初次见面对话。`,
+    `先拼写核心词汇，再进入对话场景完成互动。`,
     [
-      spell({ word: 'hello', phonetic: '/həˈloʊ/', zh: '你好（问候）', example: 'Hello, nice to meet you.', exampleZh: '你好，很高兴认识你。' }),
-      spell({ word: 'thanks', phonetic: '/θæŋks/', zh: '谢谢', example: 'Thanks for your help.', exampleZh: '谢谢你的帮助。' }),
-      spell({ word: 'morning', phonetic: '/ˈmɔːrnɪŋ/', zh: '早晨', example: 'Good morning, everyone.', exampleZh: '大家早上好。' }),
-      spell({ word: 'friend', phonetic: '/frend/', zh: '朋友', example: 'She is my best friend.', exampleZh: '她是我最好的朋友。' }),
+      spell({ word: 'hello', phonetic: '/həˈloʊ/', zh: '你好', example: 'Hello! How are you?', exampleZh: '你好！你好吗？' }),
+      spell({ word: 'name', phonetic: '/neɪm/', zh: '名字', example: 'My name is Li Ming.', exampleZh: '我的名字叫李明。' }),
+      spell({ word: 'nice', phonetic: '/naɪs/', zh: '好的；愉快的', example: 'Nice to meet you.', exampleZh: '很高兴认识你。' }),
+      spell({ word: 'thanks', phonetic: '/θæŋks/', zh: '谢谢', example: 'Thanks a lot!', exampleZh: '多谢！' }),
+      dialogue('en-basic-1-d1', '对话：初次见面', '场景：国际交流会上，你遇到了一个新朋友', [
+        { who: 'A', en: 'Hi! I am Tom. What is your name?', zh: '你好！我叫 Tom。你叫什么名字？' },
+        { who: 'B', en: '___1___ Li Ming. Nice to meet you!', zh: '我叫李明。很高兴认识你！', blank: { accept: ['my name is', "i'm", 'i am'] } },
+        { who: 'A', en: 'Nice to meet you too! Where are you from?', zh: '我也是！你来自哪里？' },
+        { who: 'B', en: '___2___ China. How about you?', zh: '我来自中国。你呢？', blank: { accept: ["i'm from", 'i am from', 'i come from'] } },
+        { who: 'A', en: 'I am from London. Do you like it here?', zh: '我来自伦敦。你喜欢这里吗？' },
+        { who: 'B', en: 'Yes, ___3___!', zh: '是的，非常喜欢！', blank: { accept: ['i love it', 'i do', 'yes'] } },
+        { who: 'A', en: 'Great! See you around?', zh: '太好了！回头见？' },
+        { who: 'B', en: '___4___! Bye!', zh: '好的！拜拜！', blank: { accept: ['sure', 'ok', 'yes'] } },
+      ]),
+      choice('en-basic-1-c1', '选择：第一次见面最合适的问候是？', 'Which is the BEST way to greet someone new?', ['Hey, what is up?', 'Nice to meet you.', 'See you later!'], 1),
+      choice('en-basic-1-c2', '选择：回答 Where are you from?', 'How do you answer "Where are you from?"', ['I am from China.', 'I like China.', 'Thank you.'], 0),
       daily('en-basic-1-daily', EN_DAILY[0].en, EN_DAILY[0].zh, EN_DAILY[0].phrases),
     ],
-    ['先看例句理解用法，再按音节分段拼写：hel-lo、mor-ning', 'th 的咬舌音对应 th 开头，注意别写成 s', 'daily 是每日一句默写：先点 🔊 听，再默写'],
+    ['My name is… = 我叫…（也可用 I am…）', 'Where are you from? = 你来自哪里（初次见面高频问句）', 'Nice to meet you (too) 只在第一次见面时用'],
   ),
-  mk(
-    'basic', 2, 'en-basic-2', '日常生活词汇 · 拼写强化', 1, 15,
-    ['拼写 6 个日常高频词', '完成一次词义配对挑战'],
-    `## 拼写强化 + 词义配对
+  mk('basic', 2, 'en-basic-2', '咖啡馆 · 点一杯咖啡的完整体验', 1, 15,
+    ['学会咖啡馆核心词汇', '完成一段完整点咖啡对话（10 句）', '听写一句咖啡馆用语'],
+    `## 场景：走进一家咖啡馆
 
-本关在拼写基础上加入**词义配对**：点击英文词，再点击对应的中文释义完成配对——这是百词斩、多邻国都验证过的高效巩固方式。`,
-    `完成全部拼写与配对练习。`,
+从进门到拿到咖啡，一段完整的点咖啡体验。先学会关键词，再进入对话——你会发现每个词都在对话里"活"了起来。`,
+    `先拼写关键词汇，然后进入咖啡馆对话，最后听写一句收尾。`,
     [
-      spell({ word: 'family', phonetic: '/ˈfæməli/', zh: '家庭', example: 'I love my family.', exampleZh: '我爱我的家人。' }),
-      spell({ word: 'water', phonetic: '/ˈwɔːtər/', zh: '水', example: 'Would you like some water?', exampleZh: '想喝点水吗？' }),
-      spell({ word: 'work', phonetic: '/wɜːrk/', zh: '工作', example: 'I go to work by subway.', exampleZh: '我坐地铁上班。' }),
-      spell({ word: 'home', phonetic: '/hoʊm/', zh: '家', example: 'Welcome to my home.', exampleZh: '欢迎来我家。' }),
-      spell({ word: 'friend', phonetic: '/frend/', zh: '朋友', example: 'She is my best friend.', exampleZh: '她是我最好的朋友。' }),
-      match('en-basic-2-m1', '词义配对：连线英文与中文', [
-        ['family', '家庭'], ['friend', '朋友'], ['water', '水'], ['work', '工作'],
+      spell({ word: 'coffee', phonetic: '/ˈkɔːfi/', zh: '咖啡', example: 'A cup of coffee, please.', exampleZh: '请给我一杯咖啡。' }),
+      spell({ word: 'order', phonetic: '/ˈɔːrdər/', zh: '点餐；订购', example: 'Are you ready to order?', exampleZh: '准备好点了吗？' }),
+      spell({ word: 'water', phonetic: '/ˈwɔːtər/', zh: '水', example: 'Just water, thanks.', exampleZh: '水就好，谢谢。' }),
+      dialogue('en-basic-2-d1', '对话：在咖啡馆点一杯拿铁', '场景：你走进一家咖啡馆，走到柜台前', [
+        { who: 'A', en: 'Good morning! What can I get for you today?', zh: '早上好！今天想喝点什么？' },
+        { who: 'B', en: 'Hi! ___1___ a latte, please.', zh: '你好！请给我一杯拿铁。', blank: { accept: ['can i get', 'could i have', 'i would like'] } },
+        { who: 'A', en: 'Sure! What size?', zh: '好的！要多大杯？' },
+        { who: 'B', en: '___2___, please.', zh: '中杯，谢谢。', blank: { accept: ['medium', 'middle size', 'grande'] } },
+        { who: 'A', en: 'Would you like it hot or iced?', zh: '要热的还是冰的？' },
+        { who: 'B', en: '___3___, please.', zh: '热的，谢谢。', blank: { accept: ['hot'] } },
+        { who: 'A', en: 'Any milk or sugar?', zh: '要加奶或糖吗？' },
+        { who: 'B', en: 'Just a ___4___ of milk, please.', zh: '加一点点奶就好。', blank: { accept: ['little', 'bit'] } },
+        { who: 'A', en: 'That is 4 dollars 50 cents.', zh: '一共 4 美元 50 美分。' },
+        { who: 'B', en: 'Here you go. ___5___!', zh: '给你。谢谢！', blank: { accept: ['thanks', 'thank you'] } },
+        { who: 'A', en: 'Your latte will be ready in a minute!', zh: '您的拿铁马上就好！' },
       ]),
+      choice('en-basic-2-c1', '选择：What can I get for you? 什么意思？', 'What does "What can I get for you?" mean?', ['你能给我什么？', '你想喝/买什么？', '你去哪里？'], 1),
+      choice('en-basic-2-c2', '选择：店员问 Would you like it hot or iced?', 'Hot or iced?', ['加奶', '热的还是冰的', '大杯还是小杯'], 1),
+      dictation('en-basic-2-d1', 'A cup of coffee, please.', '请给我一杯咖啡。'),
     ],
-    ['配对题：先点英文词，再点中文释义；配错会标红', '拼不出的词先读例句找语感', 'family 的结尾是 -ly'],
+    ['What can I get for you? = 点餐/点 drink 万能开场', 'Could I have… = 礼貌请求（比 Can I 更正式）', 'a little bit of = 一点点'],
   ),
-  mk(
-    'basic', 3, 'en-basic-3', '听写入门 · 先听后写', 2, 20,
-    ['听 TTS 朗读并听写 4 个短句', '训练耳朵对整句的敏感度'],
-    `## 听写：听力与拼写的桥梁
+  mk('basic', 3, 'en-basic-3', '问路 · 在陌生城市找到方向', 2, 20,
+    ['学会 6 个问路关键词', '完成一段问路对话', '掌握交通方式表达'],
+    `## 场景：在陌生城市找到火车站
 
-听写是被验证最有效的听力训练法（精听）。流程：🔊 播放句子 → 听懂大意 → 逐词写下 → 校对。
-
-- 每题可以反复点 🔊，语速适中
-- 注意句首大写不影响判定，标点可省略`,
-    `点 🔊 听句子，把听到的英文完整输入到输入框。`,
+在陌生的城市迷路了怎么办？学会问路三件套：**Excuse me**（引起注意）→ **How do I get to…?**（怎么去）→ **Thanks**（致谢）。`,
+    `拼写关键词汇，然后完成问路对话。`,
     [
-      dictation('en-basic-3-d1', 'Nice to meet you.', '很高兴认识你。'),
-      dictation('en-basic-3-d2', 'Thank you very much.', '非常感谢你。'),
-      dictation('en-basic-3-d3', 'See you tomorrow.', '明天见。'),
-      dictation('en-basic-3-d4', 'Have a good day.', '祝你今天愉快。'),
-      choice('en-basic-3-c1', '听力选择：听句子选中文意思', '🔊 听录音，选出正确释义', ['今天过得愉快', '明天见', '谢谢'], 1, 'See you tomorrow.'),
+      spell({ word: 'street', phonetic: '/striːt/', zh: '街道', example: 'Go down this street.', exampleZh: '沿着这条街走。' }),
+      spell({ word: 'left', phonetic: '/left/', zh: '左', example: 'Turn left at the bank.', exampleZh: '在银行那里左转。' }),
+      spell({ word: 'right', phonetic: '/raɪt/', zh: '右', example: 'Then turn right.', exampleZh: '然后右转。' }),
+      spell({ word: 'far', phonetic: '/fɑːr/', zh: '远的', example: 'Is it far from here?', exampleZh: '离这里远吗？' }),
+      match('en-basic-3-m1', '配对：交通方式', [
+        ['on foot', '步行'], ['by subway', '坐地铁'], ['by bus', '坐公交'], ['by taxi', '打车'],
+      ]),
+      dialogue('en-basic-3-d1', '对话：怎么去火车站？', '场景：你在陌生城市问路', [
+        { who: 'B', en: 'Excuse me, how do I ___1___ to the train station?', zh: '打扰一下，怎么去火车站？', blank: { accept: ['get'] } },
+        { who: 'A', en: 'Go ___2___ this street and turn left at the bank.', zh: '沿这条街走，在银行左转。', blank: { accept: ['down', 'along'] } },
+        { who: 'B', en: 'Is it ___3___ from here?', zh: '离这里远吗？', blank: { accept: ['far'] } },
+        { who: 'A', en: 'About ten minutes on foot. Or you can take the ___4___.', zh: '步行大约十分钟，也可以坐地铁。', blank: { accept: ['subway'] } },
+        { who: 'B', en: 'Thanks so much! Have a nice day!', zh: '非常感谢！祝你好运！' },
+        { who: 'A', en: 'You too!', zh: '你也是！' },
+      ]),
+      choice('en-basic-3-c1', '选择：Turn left at the bank. 什么意思？', 'What does "Turn left at the bank" mean?', ['在银行右转', '在银行左转', '银行在左边'], 1),
+      dictation('en-basic-3-d2', 'Go straight and turn right.', '直走然后右转。'),
     ],
-    ['听两遍再写：第一遍抓大意，第二遍补细节', 'meet you 是固定搭配', 'have a good day = 祝你愉快'],
+    ['How do I get to…? = 万能问路句', 'turn left/right = 左转/右转', 'on foot 不加 by（固定搭配）'],
   ),
-  mk(
-    'basic', 4, 'en-basic-4', '短句默写综合', 2, 20,
-    ['跟读并默写 2 个实用句型', '听写 2 个句子', '综合检验模块一成果'],
-    `## 默写综合：听、读、写三合一
+  mk('basic', 4, 'en-basic-4', '日常作息 · 描述你的一天', 2, 20,
+    ['掌握日常作息短语', '听写作息句子', '完成一段作息对话'],
+    `## 场景：描述你的一天
 
-先跟读（带读）建立语感，再默写检验记忆——读、写双通道巩固，遗忘率更低。`,
-    `完成跟读打卡与默写，全部通过后提交。`,
+从起床到睡觉——你的日常作息是英语口语最常用的对话素材。掌握这些短语块，你就能自然描述一天的生活。`,
+    `完成短语配对、听写和作息对话。`,
     [
-      readaloud('en-basic-4-r1', '跟读：How are you today?', 'How are you today?', '你今天好吗？', ['How are you', 'today']),
-      readaloud('en-basic-4-r2', '跟读：I am fine, thank you.', 'I am fine, thank you.', '我很好，谢谢你。', ['I am fine', 'thank you']),
-      dictation('en-basic-4-d1', 'What is your name?', '你叫什么名字？'),
-      dictation('en-basic-4-d2', 'My name is Li Ming.', '我的名字叫李明。'),
-      spell({ word: 'remember', phonetic: '/rɪˈmembər/', zh: '记住', example: 'Remember to review your words.', exampleZh: '记得复习单词。' }),
-      spell({ word: 'improve', phonetic: '/ɪmˈpruːv/', zh: '提升', example: 'Practice improves your English.', exampleZh: '练习能提升你的英语。' }),
-    ],
-    ['How are you 与 I am fine 是最经典的问答对', 'name 前面用 My name is… 句型', 'improve：im-prove，注意中间是prove'],
-  ),
-];
-
-/* ================= 模块二：句型与表达 ================= */
-
-export const EN_PARADIGM: Level[] = [
-  mk(
-    'paradigm', 1, 'en-paradigm-1', '基本句型 · 主谓宾', 2, 20,
-    ['掌握 SVO 主谓宾语序', '用关键词完成两句翻译'],
-    `## 英语的基本语序：主语 + 谓语 + 宾语
-
-英语是**SVO 语言**：我(I) 喜欢(like) 音乐(music) → I like music。
-
-翻译题按**关键词覆盖**判分：只要句中包含规定的关键表达（顺序无关）即算通过——大胆组织你自己的句子。`,
-    `把中文句子翻译成英文，判题按关键词覆盖计分。`,
-    [
-      translate('en-paradigm-1-t1', '翻译：我喜欢音乐', 'I like music.', '我喜欢音乐',
-        [{ label: '主语', text: 'I' }, { label: '谓语', text: 'like' }, { label: '宾语', text: 'music' }],
-        [['like'], ['music']]),
-      translate('en-paradigm-1-t2', '翻译：她有一只猫', 'She has a cat.', '她有一只猫',
-        [{ label: '主语', text: 'She' }, { label: '谓语', text: 'has' }, { label: '宾语', text: 'a cat' }],
-        [['has', 'have'], ['cat']]),
-      choice('en-paradigm-1-c1', '选择：___ a book.（我有一本书）', 'I ___ a book.', ['have', 'has', 'am'], 0),
-      choice('en-paradigm-1-c2', '选择：She ___ to school.（她去上学）', 'She ___ to school.', ['go', 'goes', 'going'], 1),
-    ],
-    ['第三人称单数（she/he）动词要加 s：has、goes', 'like 后面直接接名词', '翻译题不用追求与参考完全一致，关键词命中即可'],
-  ),
-  mk(
-    'paradigm', 2, 'en-paradigm-2', '时态与完形填空', 2, 20,
-    ['区分一般现在时与现在进行时', '完成一篇短文完形填空'],
-    `## 时态：am/is/are doing = 正在做
-
-现在进行时 = be + 动词 ing：I **am reading**.（我正在阅读）
-
-完形填空是阅读与语法的综合训练：先通读全文理解大意，再逐空填写。`,
-    `阅读短文，把挖空处补充完整，并完成文后的理解选择题。`,
-    [
-      cloze('en-paradigm-2-cloze', '完形：My Morning',
-        'Every morning, I ___1___ up at seven. I ___2___ a shower and have breakfast. Then I ___3___ to work by subway. My sister ___4___ to school by bike.',
-        [
-          { answer: 'get', zh: '起床' },
-          { answer: 'take', zh: 'take a shower 洗澡' },
-          { answer: 'go', zh: 'go to work 去上班' },
-          { answer: 'goes', zh: '第三人称单数' },
-        ],
-        [
-          { q: '「我」怎么去上班？', options: ['By subway', 'By bike', 'On foot'], answer: 0 },
-          { q: 'Who goes to school by bike?', options: ['I', 'My sister', 'My brother'], answer: 1 },
-        ]),
-      choice('en-paradigm-2-c1', '选择：现在进行时结构', 'I ___ reading now.', ['am', 'is', 'are'], 0),
-    ],
-    ['主语 I 用 get/go；my sister 是第三人称单数用 gets/goes', 'now 提示现在进行时：am/is/are + doing', '完形先跳过生词空，把能填的填完再回头'],
-  ),
-  mk(
-    'paradigm', 3, 'en-paradigm-3', '常用短语配对', 2, 20,
-    ['掌握 8 个高频短语', '两组短语配对挑战'],
-    `## 短语（Phrase）是口语的地基
-
-母语者不说孤立的词，而是说**短语块**：get up（起床）、have breakfast（吃早餐）……记忆短语块能让你脱口而出。`,
-    `完成两组短语配对。`,
-    [
-      match('en-paradigm-3-m1', '配对：日常作息短语', [
+      match('en-basic-4-m1', '配对：日常作息短语', [
         ['get up', '起床'], ['have breakfast', '吃早餐'], ['go to work', '去上班'], ['go to bed', '上床睡觉'],
       ]),
-      match('en-paradigm-3-m2', '配对：社交表达', [
-        ['excuse me', '打扰一下'], ['of course', '当然'], ['no problem', '没问题'], ['see you later', '回头见'],
+      dictation('en-basic-4-d1', 'I get up at seven every morning.', '我每天早上七点起床。'),
+      dictation('en-basic-4-d2', 'She goes to bed at ten.', '她十点上床睡觉。'),
+      dialogue('en-basic-4-d1', '对话：你的一天是怎么过的？', '场景：新同事问你日常作息', [
+        { who: 'A', en: 'So, what time do you usually ___1___ up?', zh: '你通常几点起床？', blank: { accept: ['get'] } },
+        { who: 'B', en: 'I get up at seven and have breakfast.', zh: '七点起床，然后吃早餐。' },
+        { who: 'A', en: 'Do you go to work by subway?', zh: '你坐地铁上班吗？' },
+        { who: 'B', en: 'No, I walk. It only takes ___2___ minutes.', zh: '不，我走路，只要十五分钟。', blank: { accept: ['fifteen', '15'] } },
+        { who: 'A', en: 'Nice! What do you do after work?', zh: '不错！下班后做什么？' },
+        { who: 'B', en: 'I usually ___3___ dinner and watch some English videos.', zh: '通常做晚饭，然后看英语视频。', blank: { accept: ['have', 'make', 'cook'] } },
+        { who: 'A', en: 'Sounds like a good routine!', zh: '听起来作息很健康！' },
       ]),
-      spell({ word: 'delicious', phonetic: '/dɪˈlɪʃəs/', zh: '美味的', example: 'The soup is delicious.', exampleZh: '这汤很美味。' }),
-      spell({ word: 'restaurant', phonetic: '/ˈrestrɑːnt/', zh: '餐厅', example: 'This restaurant is popular.', exampleZh: '这家餐厅很受欢迎。' }),
+      choice('en-basic-4-c1', '选择：What time do you get up? 什么意思？', 'What does "What time do you get up?" mean?', ['你什么时候睡觉？', '你几点起床？', '你在哪里起床？'], 1),
+      daily('en-basic-4-daily', EN_DAILY[2].en, EN_DAILY[2].zh, EN_DAILY[2].phrases),
     ],
-    ['配对先做有把握的，再排除剩下的', 'excuse me 是打断别人前的礼貌用语', 'restaurant 的重音在第一音节 RES'],
-  ),
-  mk(
-    'paradigm', 4, 'en-paradigm-4', '情景默写', 2, 20,
-    ['听写 3 个情景句子', '完成 1 句情景翻译'],
-    `## 情景默写：把句子放进场景
-
-孤立背句子容易忘，放进**场景**（点餐、问路、告别）记忆更牢。`,
-    `听 TTS 并默写句子，最后完成情景翻译。`,
-    [
-      dictation('en-paradigm-4-d1', 'Could I see the menu, please?', '请给我看下菜单好吗？'),
-      dictation('en-paradigm-4-d2', 'How much is it?', '这个多少钱？'),
-      dictation('en-paradigm-4-d3', 'It was delicious.', '它很美味。'),
-      translate('en-paradigm-4-t1', '翻译：我想点一份沙拉', 'I would like a salad.', '我想点一份沙拉',
-        [{ label: '礼貌表达', text: 'I would like' }, { label: '宾语', text: 'a salad' }],
-        [['would like', 'want'], ['salad']]),
-    ],
-    ['would like 比 want 更礼貌', '点餐开头：Could I see the menu, please?', 'How much is it? 问价格万能句'],
+    ['get up = 起床（不等于 wake up 醒来）', 'It takes + 时间 = 花多长时间', 'have dinner = 吃晚饭（三餐都用 have）'],
   ),
 ];
 
-/* ================= 模块三：阅读与长难句 ================= */
+/* ================= 模块二：日常对话进阶 ================= */
+
+export const EN_PARADIGM: Level[] = [
+  mk('paradigm', 1, 'en-paradigm-1', '餐厅 · 从入座到买单', 2, 25,
+    ['掌握餐厅全流程英语', '完成一段完整餐厅对话（14 句）', '学会礼貌表达 would like'],
+    `## 场景：在餐厅吃完一整顿饭
+
+从入座到点餐到买单——一段**完整的餐厅体验**对话。这次对话更长更自然，有追问、有反应、有礼貌用语。`,
+    `先学关键表达，然后完成完整餐厅对话。`,
+    [
+      spell({ word: 'delicious', phonetic: '/dɪˈlɪʃəs/', zh: '美味的', example: 'The food was delicious!', exampleZh: '食物很美味！' }),
+      spell({ word: 'menu', phonetic: '/ˈmenjuː/', zh: '菜单', example: 'Could I see the menu?', exampleZh: '能看下菜单吗？' }),
+      choice('en-paradigm-1-c1', '选择：最礼貌的点餐表达', 'Which is the MOST polite way to order?', ['I want a steak.', 'Give me a steak.', 'I would like a steak, please.'], 2),
+      dialogue('en-paradigm-1-d1', '对话：在餐厅从入座到买单', '场景：你和朋友走进一家餐厅', [
+        { who: 'A', en: 'Good evening! Table for two?', zh: '晚上好！两位吗？' },
+        { who: 'B', en: 'Yes, ___1___, thanks.', zh: '是的，两位，谢谢。', blank: { accept: ['please'] } },
+        { who: 'A', en: 'Right this way. Here is your ___2___.', zh: '这边请。这是您的菜单。', blank: { accept: ['menu'] } },
+        { who: 'B', en: 'Thanks. Could I ___3___ the soup of the day?', zh: '我能问问今日例汤是什么吗？', blank: { accept: ['ask about', 'hear about'] } },
+        { who: 'A', en: 'It is tomato soup — very popular!', zh: '是番茄汤——非常受欢迎！' },
+        { who: 'B', en: 'Sounds good! We will ___4___ two soups and a pizza.', zh: '听起来不错！我们要两份汤和一份披萨。', blank: { accept: ['have', 'order', 'take'] } },
+        { who: 'A', en: 'Excellent choice. It will be ready in 15 minutes.', zh: '好选择。15 分钟后就好。' },
+        { who: 'B', en: '___5___ time! Thank you.', zh: '不着急！谢谢。', blank: { accept: ['no rush', 'take your'] } },
+        { who: 'A', en: 'Here are your dishes. Enjoy!', zh: '您的菜来了。请慢用！' },
+        { who: 'B', en: 'Wow, this looks ___6___! Thank you.', zh: '哇，看起来太棒了！谢谢。', blank: { accept: ['delicious', 'amazing', 'great'] } },
+        { who: 'A', en: 'Was everything ok?', zh: '一切还满意吗？' },
+        { who: 'B', en: 'Yes, ___7___! Could we have the bill, please?', zh: '非常好！可以买单了吗？', blank: { accept: ['delicious', 'perfect', 'great'] } },
+        { who: 'A', en: 'Of course. That is 25 dollars.', zh: '当然，一共 25 美元。' },
+      ]),
+      choice('en-paradigm-1-c2', '选择：Was everything ok? 服务员在问什么？', 'What is the waiter asking?', ['食物做好了没', '用餐是否满意', '要不要打包'], 1),
+      dictation('en-paradigm-1-d1', 'Could we have the bill, please?', '请给我们买单。'),
+    ],
+    ['Table for two = 两人桌', 'No rush = 不着急（别赶）', 'Could we have the bill? = 买单礼貌说法'],
+  ),
+  mk('paradigm', 2, 'en-paradigm-2', '购物 · 买到你想要的', 2, 25,
+    ['学会购物核心词汇', '完成一段购物对话（10 句）', '掌握价格和尺寸表达'],
+    `## 场景：在服装店买衣服
+
+从进店到试穿到决定——一段完整的购物对话。学会问价格、选尺寸、做决定。`,
+    `拼写关键词汇，然后完成购物对话。`,
+    [
+      spell({ word: 'size', phonetic: '/saɪz/', zh: '尺寸', example: 'What size do you need?', exampleZh: '你需要什么尺寸？' }),
+      spell({ word: 'price', phonetic: '/praɪs/', zh: '价格', example: 'What is the price?', exampleZh: '价格是多少？' }),
+      dialogue('en-paradigm-2-d1', '对话：在服装店买一件毛衣', '场景：你在一家服装店里', [
+        { who: 'A', en: 'Hello! Can I help you find anything?', zh: '你好！需要帮忙找什么吗？' },
+        { who: 'B', en: 'I am looking for a ___1___, size medium.', zh: '我在找一件毛衣，中号。', blank: { accept: ['sweater'] } },
+        { who: 'A', en: 'Sure! We have this one in blue and gray.', zh: '有的！这件有蓝色和灰色。' },
+        { who: 'B', en: 'Can I ___2___ it on?', zh: '能试穿吗？', blank: { accept: ['try'] } },
+        { who: 'A', en: 'Of course! The fitting room is over there.', zh: '当然！试衣间在那边。' },
+        { who: 'B', en: 'Thanks… Hmm, it ___3___ a bit small.', zh: '谢谢…嗯，有点小。', blank: { accept: ['fits', 'seems', 'looks'] } },
+        { who: 'A', en: 'Would you like a large instead?', zh: '要不要换大号？' },
+        { who: 'B', en: 'Yes, ___4___.', zh: '好的，麻烦了。', blank: { accept: ['please'] } },
+        { who: 'A', en: 'Here you are. That is 35 dollars.', zh: '给您。35 美元。' },
+        { who: 'B', en: 'I will take it! ___5___ you!', zh: '我要了！谢谢你！', blank: { accept: ['thank'] } },
+      ]),
+      choice('en-paradigm-2-c1', '选择：Can I try it on? 什么意思？', 'What does "Can I try it on?" mean?', ['我能扔掉它吗？', '我能试穿吗？', '我能买下它吗？'], 1),
+      choice('en-paradigm-2-c2', '选择：I will take it. 什么意思？', 'What does "I will take it" mean in a shop?', ['我会拿走它（决定买了）', '我会退掉它', '我再看看'], 0),
+      match('en-paradigm-2-m1', '配对：购物用语', [
+        ['try on', '试穿'], ['fitting room', '试衣间'], ['on sale', '打折'], ['a bit small', '有点小'],
+      ]),
+    ],
+    ['try it on = 试穿（on 表示穿在身上）', 'a bit + 形容词 = 有点…（a bit small 有点小）', 'I will take it = 我要了（买下）'],
+  ),
+  mk('paradigm', 3, 'en-paradigm-3', '闲聊 · 天气与周末计划', 2, 25,
+    ['学会闲聊的开场和回应', '谈论周末计划（be going to）', '完成一段闲聊对话'],
+    `## 场景：茶水间的闲聊
+
+闲聊（Small Talk）是英语社交的润滑剂——天气、周末计划、兴趣爱好。学会开场和回应，对话自然流动。`,
+    `学习闲聊表达，然后完成一段茶水间闲聊对话。`,
+    [
+      choice('en-paradigm-3-c1', '闲聊开场：哪个问题最适合闲聊？', 'Which is the BEST small talk question?', ['How old are you?', 'Did you have a good weekend?', 'What is your salary?'], 1),
+      dialogue('en-paradigm-3-d1', '对话：茶水间闲聊', '场景：周一早上，你在茶水间遇到同事', [
+        { who: 'A', en: 'Morning! Did you have a good ___1___?', zh: '早！周末过得好吗？', blank: { accept: ['weekend'] } },
+        { who: 'B', en: 'Yes, thanks! I went hiking. The ___2___ was beautiful.', zh: '挺好的！去徒步了，天气特别好。', blank: { accept: ['weather'] } },
+        { who: 'A', en: 'Oh nice! I stayed home and watched movies.', zh: '不错！我在家看电影来着。' },
+        { who: 'B', en: '___3___! What did you watch?', zh: '真的吗！看了什么？', blank: { accept: ['really', 'oh really', 'cool'] } },
+        { who: 'A', en: 'A documentary about the ocean. It was ___4___!', zh: '一部关于海洋的纪录片，太震撼了！', blank: { accept: ['amazing', 'incredible', 'great'] } },
+        { who: 'B', en: 'I should watch that. Any plans for next weekend?', zh: '我也该看看。下周末有计划吗？' },
+        { who: 'A', en: 'I am going to ___5___ my parents.', zh: '打算去看我父母。', blank: { accept: ['visit', 'see'] } },
+        { who: 'B', en: 'Sounds like fun! Have a good one.', zh: '不错！祝你愉快。' },
+      ]),
+      match('en-paradigm-3-m1', '配对：闲聊回应', [
+        ['Oh really?', '哦真的吗？'], ['That sounds fun!', '听起来很有趣！'], ['I should watch that.', '我也该看看'], ['Have a good one.', '祝你愉快'],
+      ]),
+      choice('en-paradigm-3-c2', '选择：be going to 表示什么？', 'What does "I am going to visit" mean?', ['我正在参观', '我打算去参观', '我参观过了'], 1),
+    ],
+    ['Did you have a good weekend? = 周一闲聊万能开场', 'be going to = 打算做某事（将来计划）', '回应对方时加追问（Oh really? What…?）让对话流动'],
+  ),
+  mk('paradigm', 4, 'en-paradigm-4', '制定计划 · 邀请与安排', 3, 25,
+    ['学会邀请和回应的表达', '完成一段安排计划的对话', '掌握时间表达'],
+    `## 场景：约朋友周末出去玩
+
+学会发出邀请（Would you like to…?）、接受（I would love to!）、婉拒（I am afraid I can't.）——社交必备三件套。`,
+    `完成计划安排对话。`,
+    [
+      dialogue('en-paradigm-4-d1', '对话：约朋友去看展览', '场景：你约朋友周末去看艺术展', [
+        { who: 'B', en: 'Hey, there is an art ___1___ this weekend. Would you like to go?', zh: '嘿，这周末有个艺术展，想去看吗？', blank: { accept: ['exhibition', 'exhibit', 'show'] } },
+        { who: 'A', en: 'I would ___2___ to! What time?', zh: '我很想去！几点？', blank: { accept: ['love'] } },
+        { who: 'B', en: 'How about Saturday at 2 pm?', zh: '周六下午两点怎么样？' },
+        { who: 'A', en: 'Saturday at 2 works for me. Where ___3___ we meet?', zh: '周六两点可以。在哪碰面？', blank: { accept: ['shall', 'should', 'will'] } },
+        { who: 'B', en: 'Let us meet at the museum entrance.', zh: '在博物馆入口碰面吧。' },
+        { who: 'A', en: 'Perfect. How much is a ___4___?', zh: '太好了。门票多少钱？', blank: { accept: ['ticket'] } },
+        { who: 'B', en: 'Only 15 dollars for students.', zh: '学生票才 15 美元。' },
+        { who: 'A', en: 'Great, ___5___ you on Saturday!', zh: '好的，周六见！', blank: { accept: ['see'] } },
+      ]),
+      choice('en-paradigm-4-c1', '选择：I would love to! 表达什么？', 'What does "I would love to!" express?', ['婉拒', '热情接受', '犹豫'], 1),
+      choice('en-paradigm-4-c2', '选择：How about Saturday at 2 pm? 在做什么？', 'What is "How about Saturday at 2 pm" doing?', ['邀请对方周六两点去', '询问周六天气', '取消周六计划'], 0),
+      dictation('en-paradigm-4-d2', 'Saturday at two works for me.', '周六两点我可以。'),
+    ],
+    ['I would love to! = 热情接受邀请', '… works for me = 我可以/我方便', 'How about…? = 提议（后面接名词或动名词）'],
+  ),
+];
+
+/* ================= 模块三：阅读与翻译精进 ================= */
 
 export const EN_ADVANCED: Level[] = [
-  mk(
-    'advanced', 1, 'en-advanced-1', '短文阅读入门', 2, 25,
-    ['读懂 80 词短文', '完成 3 道理解选择题'],
+  mk('advanced', 1, 'en-advanced-1', '短文阅读 · A New Friend', 2, 25,
+    ['读懂 80 词短文', '完成 3 道理解选择题 + 3 个完形填空'],
     `## 阅读策略：先读题，再读文
 
-先看题目带着问题读，再通读全文抓主旨——这是所有阅读考试的第一原则。
-
-阅读时点 🔊 可以听全文朗读，训练"眼耳同步"。`,
-    `阅读短文《A New Friend》，完成 3 道理解选择题。`,
+先看题目带着问题读，再通读全文抓主旨——这是所有阅读考试的第一原则。完形填空先跳过生词空，把能填的填完再回头。`,
+    `阅读短文《A New Friend》，完成完形填空和 3 道理解选择题。`,
     [
       cloze('en-advanced-1-cloze', '阅读理解：A New Friend',
         'Last week, I moved to a new school. At first I was ___1___ because I did not know anyone. Then a girl named Amy sat next to me and said hello. We talked about our favorite books and quickly became ___2___. Now we eat lunch together every day. Making friends is easier when you are ___3___ to others.',
@@ -240,8 +293,7 @@ export const EN_ADVANCED: Level[] = [
     ],
     ['Last week 提示全文是过去叙述', 'be kind to others = 对他人友善', '先读三道题再读短文，效率翻倍'],
   ),
-  mk(
-    'advanced', 2, 'en-advanced-2', '阅读理解训练', 3, 25,
+  mk('advanced', 2, 'en-advanced-2', '阅读理解 · 观点文', 3, 25,
     ['读懂观点型短文', '完成 4 道理解选择题'],
     `## 阅读理解：抓观点句
 
@@ -258,8 +310,7 @@ export const EN_ADVANCED: Level[] = [
     ],
     ['q1 的答案就是首句', 'give up = 放弃（固定短语）', '态度题看作者的用词倾向：helps / better 都是积极词'],
   ),
-  mk(
-    'advanced', 3, 'en-advanced-3', '长难句翻译 I', 3, 30,
+  mk('advanced', 3, 'en-advanced-3', '长难句翻译 I', 3, 30,
     ['拆解 3 个长难句的句子成分', '按关键词完成英译'],
     `## 长难句拆解法：先切成分，再组句子
 
@@ -284,8 +335,7 @@ export const EN_ADVANCED: Level[] = [
     ],
     ['动名词（doing）可以当主语：Learning is fun', 'that I like 是定语从句，修饰 the book', '关键词命中即可，语序可自由调整'],
   ),
-  mk(
-    'advanced', 4, 'en-advanced-4', '长难句翻译 II', 4, 30,
+  mk('advanced', 4, 'en-advanced-4', '长难句翻译 II', 4, 30,
     ['拆解含从句与被动语态的长难句', '完成 3 句高难度翻译'],
     `## 进阶拆解：被动语态与复杂从句
 
@@ -307,11 +357,10 @@ export const EN_ADVANCED: Level[] = [
   ),
 ];
 
-/* ================= 模块四：听力与跟读 ================= */
+/* ================= 模块四：听力特训营 ================= */
 
 export const EN_TIPS: Level[] = [
-  mk(
-    'tips', 1, 'en-tips-1', '数字与时间听力', 2, 25,
+  mk('tips', 1, 'en-tips-1', '数字与时间听力', 2, 25,
     ['听写 4 个含数字/时间的句子', '训练对数字的即时反应'],
     `## 听力专项：数字与时间
 
@@ -325,37 +374,35 @@ export const EN_TIPS: Level[] = [
     ],
     ['nine thirty = 9:30，half past six = 6:30', '日期用 on：on May the fourth', '先写数字再补句子骨架'],
   ),
-  mk(
-    'tips', 2, 'en-tips-2', '跟读训练 · 分块带读', 2, 25,
-    ['分块跟读 3 个长句', '完成 3 句默写校验'],
-    `## 跟读法：影子练习（Shadowing）
+  mk('tips', 2, 'en-tips-2', '问答反应听力', 2, 25,
+    ['听写 4 个问答句对', '训练听音抓关键信息'],
+    `## 听力专项：问与答
 
-跟读是口语与听力的双训练：**听一块 → 跟读一块**，模仿语音语调。本关把长句切成短语块，逐块带读，最后整句默写校验。`,
-    `先逐块点 🔊 跟读，打卡后完成整句默写。`,
+对话由问句和答句组成——听懂问句才能给出正确回应。`,
+    `点 🔊 听句子，听写完整句子。`,
     [
-      readaloud('en-tips-2-r1', '跟读：The early bird catches the worm.', 'The early bird catches the worm.', '早起的鸟儿有虫吃。', ['The early bird', 'catches the worm']),
-      readaloud('en-tips-2-r2', '跟读：I would like to improve my English.', 'I would like to improve my English.', '我想提升我的英语。', ['I would like to', 'improve my English']),
-      readaloud('en-tips-2-r3', '跟读：Learning a language opens new doors.', 'Learning a language opens new doors.', '学习一门语言会打开新的大门。', ['Learning a language', 'opens new doors']),
+      dictation('en-tips-2-d1', 'What do you do for a living?', '你做什么工作？'),
+      dictation('en-tips-2-d2', 'I am a software developer.', '我是软件开发者。'),
+      dictation('en-tips-2-d3', 'How long have you been doing that?', '你做这行多久了？'),
+      dictation('en-tips-2-d4', 'For about three years now.', '到现在大约三年了。'),
     ],
-    ['影子练习：落后原声 1-2 秒跟读', 'would like to + 动词原形', 'opens new doors = 打开新的大门（比喻）'],
+    ['for a living = 谋生（做职业）', 'have been doing = 现在完成进行时', 'for about three years = 大约三年'],
   ),
-  mk(
-    'tips', 3, 'en-tips-3', '听力选择', 3, 25,
+  mk('tips', 3, 'en-tips-3', '听力选择', 3, 25,
     ['完成 4 道听力选择题', '训练听音抓关键信息'],
     `## 听力选择：听音抓关键词
 
 每题会自动播放一句英文，从四个中文选项中选出正确的翻译。听不懂就再点 🔊 重听——听力是"磨耳朵"磨出来的。`,
     `听 TTS 播放的句子，选出正确的中文翻译。`,
     [
-      choice('en-tips-3-q1', '听力选择', '🔊 听录音选译文', ['她在读书', '他在看书/她喜欢书', '他们在做饭'], 1, 'She likes reading books.'),
+      choice('en-tips-3-q1', '听力选择', '🔊 听录音选译文', ['她在读书', '她喜欢看书', '他们在做饭'], 1, 'She likes reading books.'),
       choice('en-tips-3-q2', '听力选择', '🔊 听录音选译文', ['他明天去北京', '他昨天去了北京', '他想去北京'], 1, 'He went to Beijing yesterday.'),
       choice('en-tips-3-q3', '听力选择', '🔊 听录音选译文', ['这个多少钱？', '现在几点了？', '你在哪里？'], 1, 'What time is it now?'),
       choice('en-tips-3-q4', '听力选择', '🔊 听录音选译文', ['请关门', '请把门打开', '请开窗'], 1, 'Please open the door.'),
     ],
     ['went 是 go 的过去式', 'What time is it now? 问时间', 'open the door = 把门打开'],
   ),
-  mk(
-    'tips', 4, 'en-tips-4', '听力默写综合', 3, 25,
+  mk('tips', 4, 'en-tips-4', '听力默写综合', 3, 25,
     ['听写 3 个长句', '跟读 1 个挑战句'],
     `## 听力综合检验
 
@@ -371,99 +418,108 @@ export const EN_TIPS: Level[] = [
   ),
 ];
 
-/* ================= 模块五：场景对话 ================= */
+/* ================= 模块五：职场与社交实战 ================= */
 
 export const EN_BEST: Level[] = [
-  mk(
-    'best', 1, 'en-best-1', '场景对话 · 点餐', 2, 25,
-    ['听读点餐对话全流程', '完成 2 处情景填空'],
-    `## 场景对话：在餐厅
+  mk('best', 1, 'en-best-1', '英文面试 · 从自我介绍到提问', 3, 30,
+    ['掌握面试高频句型', '完成一段完整面试对话（10 句）', '翻译面试关键表达'],
+    `## 场景：英文面试
 
-对话学习法：先整段听 TTS 理解场景 → 逐句跟读 → 完成挖空。A 是服务员（Waiter），B 是你（You）。`,
-    `听对话流，把挖空处补充完整。`,
+面试英语有三个核心环节：自我介绍 → 回答行为问题 → 提问环节。本关走完整流程。`,
+    `先学关键表达，然后完成完整面试对话与翻译。`,
     [
-      dialogue('en-best-1-dlg', '对话：在餐厅点餐', '场景：你在一家餐厅准备点餐', [
-        { who: 'A', en: 'Good evening! Are you ready to order?', zh: '晚上好！准备好点餐了吗？' },
-        { who: 'B', en: 'Yes, ___1___ see the menu, please?', zh: '是的，能看下菜单吗？', blank: { accept: ['could i', 'can i', 'may i'] } },
-        { who: 'A', en: 'Of course. Here you are.', zh: '当然，给您。' },
-        { who: 'B', en: 'I ___2___ a steak and a salad.', zh: '我想要一份牛排和一份沙拉。', blank: { accept: ['would like', 'want'] } },
-        { who: 'A', en: 'Great choice. Anything to drink?', zh: '好选择。要喝的吗？' },
-        { who: 'B', en: 'Just water, thanks.', zh: '水就好，谢谢。' },
-      ]),
-      choice('en-best-1-c1', '选择：服务员问 ready to order 的意思是', 'Are you ready to order? 什么意思？', ['你准备好点餐了吗？', '你准备好结账了吗？', '你想坐哪里？'], 0),
-      choice('en-best-1-c2', '选择：礼貌表达"我想要…"', '哪种说法最礼貌？', ['I want a steak.', 'Give me a steak.', 'I would like a steak.'], 2),
-    ],
-    ['Could I… / May I… 都是礼貌请求', 'would like 比 want 更正式礼貌', 'Just water, thanks = 就水就好（简略回答）'],
-  ),
-  mk(
-    'best', 2, 'en-best-2', '场景对话 · 问路与交通', 2, 25,
-    ['听读问路对话', '完成 2 处填空 + 1 组交通短语配对'],
-    `## 场景对话：问路
-
-问路三件套：Excuse me（引起注意）→ How do I get to…?（怎么去）→ Thanks a lot（致谢）。`,
-    `听问路对话，完成填空与短语配对。`,
-    [
-      dialogue('en-best-2-dlg', '对话：怎么去火车站？', '场景：你在陌生城市问路', [
-        { who: 'B', en: 'Excuse me, how do I ___1___ to the train station?', zh: '打扰一下，怎么去火车站？', blank: { accept: ['get'] } },
-        { who: 'A', en: 'Go straight and turn left at the bank.', zh: '直走，在银行那里左转。' },
-        { who: 'B', en: 'Is it ___2___ from here?', zh: '离这里远吗？', blank: { accept: ['far'] } },
-        { who: 'A', en: 'About ten minutes on foot.', zh: '步行大约十分钟。' },
-        { who: 'B', en: 'Thanks a lot!', zh: '多谢！' },
-      ]),
-      match('en-best-2-m1', '配对：交通方式', [
-        ['on foot', '步行'], ['by subway', '坐地铁'], ['by bus', '坐公交'], ['by taxi', '打车'],
-      ]),
-    ],
-    ['How do I get to…? = 我怎么去…（万能问路句）', 'turn left/right = 左转/右转', 'on foot = 步行（固定搭配，不加 by）'],
-  ),
-  mk(
-    'best', 3, 'en-best-3', '场景对话 · 面试英语', 3, 30,
-    ['听读面试对话', '完成 2 处填空 + 1 句翻译'],
-    `## 场景对话：英文面试
-
-面试高频句：Self-introduction（自我介绍）→ strengths & weaknesses（优缺点）→ why this company（为什么选我们）。`,
-    `听面试对话，完成填空与翻译。`,
-    [
-      dialogue('en-best-3-dlg', '对话：英文面试', '场景：你在一家公司面试', [
-        { who: 'A', en: 'Tell me about ___1___.', zh: '介绍一下你自己。', blank: { accept: ['yourself'] } },
-        { who: 'B', en: 'I am a hard-working developer with three years of experience.', zh: '我是一名勤奋的开发者，有三年经验。' },
+      spell({ word: 'interview', phonetic: '/ˈɪntərvjuː/', zh: '面试；访谈', example: 'I have an interview tomorrow.', exampleZh: '我明天有个面试。' }),
+      spell({ word: 'experience', phonetic: '/ɪkˈspɪriəns/', zh: '经验；经历', example: 'I have three years of experience.', exampleZh: '我有三年经验。' }),
+      dialogue('en-best-1-d1', '对话：英文面试全流程', '场景：你在一家科技公司面试', [
+        { who: 'A', en: 'Good morning! Please have a seat.', zh: '早上好！请坐。' },
+        { who: 'B', en: 'Thank you! I am ___1___ for this opportunity.', zh: '谢谢！很高兴有这个机会。', blank: { accept: ['grateful', 'excited', 'happy'] } },
+        { who: 'A', en: 'So, tell me about ___2___.', zh: '介绍一下你自己。', blank: { accept: ['yourself'] } },
+        { who: 'B', en: 'I am a developer with three years of ___3___.', zh: '我是一名有三年经验的开发者。', blank: { accept: ['experience'] } },
+        { who: 'A', en: 'What are your strengths?', zh: '你的优势是什么？' },
+        { who: 'B', en: 'I am a good team ___4___ and I learn fast.', zh: '我擅长团队合作，学东西很快。', blank: { accept: ['player'] } },
         { who: 'A', en: 'Why do you want to join us?', zh: '为什么想加入我们？' },
-        { who: 'B', en: 'Because your company ___2___ great products.', zh: '因为贵公司做的产品很棒。', blank: { accept: ['build', 'builds', 'make', 'makes'] } },
-        { who: 'A', en: 'Impressive. We will contact you soon.', zh: '印象深刻，我们会尽快联系你。' },
+        { who: 'B', en: 'Because your company ___5___ great products.', zh: '因为贵公司做的产品很棒。', blank: { accept: ['builds', 'makes', 'creates'] } },
+        { who: 'A', en: 'Do you have any questions for us?', zh: '你有什么想问我们的吗？' },
+        { who: 'B', en: 'Yes, what does a ___6___ day look like here?', zh: '有——这里的日常工作是什么样的？', blank: { accept: ['typical', 'normal'] } },
       ]),
-      translate('en-best-3-t1', '翻译：我有五年的工作经验。', 'I have five years of work experience.', '我有五年的工作经验。',
+      translate('en-best-1-t1', '翻译：我有五年的工作经验。', 'I have five years of work experience.', '我有五年的工作经验。',
         [{ label: '主谓', text: 'I have' }, { label: '宾语', text: 'five years of work experience' }],
         [['five years'], ['experience']]),
+      choice('en-best-1-c1', '选择：team player 什么意思？', 'What does "team player" mean?', ['队员', '善于团队合作的人', '球员'], 1),
     ],
-    ['Tell me about yourself = 自我介绍万能开头', 'with three years of experience = 有三年经验（介词短语后置）', 'join us = 加入我们'],
+    ['Tell me about yourself = 面试万能开头', 'team player = 善于合作的人（不是球员）', 'a typical day = 日常工作的一天'],
   ),
-  mk(
-    'best', 4, 'en-best-4', '场景对话 · 旅行入住', 3, 30,
-    ['听读酒店入住对话', '完成 2 处填空 + 2 道选择'],
-    `## 场景对话：酒店入住
+  mk('best', 2, 'en-best-2', '邮件与消息 · 正式与非正式', 3, 30,
+    ['区分正式与非正式英语表达', '完成一封简短邮件的填空'],
+    `## 书面英语：正式 vs 非正式
+
+同一个意思，正式和非正式表达完全不同：
+- 正式：I would appreciate… / Dear Sir…
+- 非正式：Thanks! / Hey…`,
+    `学习两种风格的表达，完成邮件填空。`,
+    [
+      match('en-best-2-m1', '配对：正式 vs 非正式', [
+        ['Dear Sir', '尊敬的先生（正式）'], ['Hey Tom', '嘿 Tom（非正式）'], ['I would appreciate', '不胜感激（正式）'], ['Thanks a lot', '多谢（非正式）'],
+      ]),
+      dialogue('en-best-2-d1', '填空：写一封简短工作邮件', '场景：给同事发一封关于项目进度的工作邮件', [
+        { who: 'A', en: 'Dear Ms. Chen,', zh: '尊敬的陈女士，' },
+        { who: 'B', en: 'I am writing to ___1___ about the project status.', zh: '写信是想同步项目进展。', blank: { accept: ['update you', 'follow up'] } },
+        { who: 'B', en: 'The first phase is ___2___ on schedule.', zh: '第一阶段按计划进行。', blank: { accept: ['on track', 'proceeding', 'progressing'] } },
+        { who: 'B', en: 'Please let me know if you have any ___3___.', zh: '如有问题请告知。', blank: { accept: ['questions', 'concerns'] } },
+        { who: 'A', en: 'Best regards,', zh: '此致敬礼，' },
+      ]),
+      choice('en-best-2-c1', '选择：Best regards 用于什么场景？', 'When do you use "Best regards"?', ['正式邮件结尾', '朋友发消息', '口头告别'], 0),
+    ],
+    ['Dear + 姓 = 正式邮件开头', 'I am writing to… = 写信目的万能句', 'Best regards = 正式邮件结尾（此致敬礼）'],
+  ),
+  mk('best', 3, 'en-best-3', '旅行入住 · 酒店 check-in', 3, 30,
+    ['完成酒店入住对话', '掌握 reservation/check-out/breakfast included 等关键表达'],
+    `## 场景：酒店前台入住
 
 入住三问：预订（reservation）→ 房型（room type）→ 早餐（breakfast included?）。`,
     `听入住对话，完成填空与选择题。`,
     [
-      dialogue('en-best-4-dlg', '对话：酒店前台入住', '场景：你到达酒店前台', [
+      dialogue('en-best-3-dlg', '对话：酒店前台入住', '场景：你到达酒店前台', [
         { who: 'B', en: 'Hi, I have a ___1___ under the name Li.', zh: '你好，我有一个以"李"的姓氏预订的房间。', blank: { accept: ['reservation', 'booking'] } },
         { who: 'A', en: 'Let me check… Yes, a double room for two nights.', zh: '我查一下…是的，双人间两晚。' },
         { who: 'B', en: 'Is breakfast ___2___?', zh: '含早餐吗？', blank: { accept: ['included'] } },
         { who: 'A', en: 'Yes, from seven to ten in the morning.', zh: '是的，早上七点到十点。' },
-        { who: 'B', en: 'Perfect. What time is check-out?', zh: '太好了。退房时间是几点？' },
+        { who: 'B', en: 'Perfect. What time is ___3___?', zh: '太好了。退房时间是几点？', blank: { accept: ['check-out', 'checkout'] } },
+        { who: 'A', en: 'At noon. Enjoy your stay!', zh: '中午。祝您入住愉快！' },
       ]),
-      choice('en-best-4-c1', '选择：reservation 的意思是', 'What does "reservation" mean?', ['预订', '延迟', '折扣'], 0),
-      choice('en-best-4-c2', '选择：check-out 的意思是', 'What does "check-out" mean?', ['入住登记', '退房', '打扫房间'], 1),
+      choice('en-best-3-c1', '选择：reservation 的意思是', 'What does "reservation" mean?', ['预订', '延迟', '折扣'], 0),
+      choice('en-best-3-c2', '选择：check-out 的意思是', 'What does "check-out" mean?', ['入住登记', '退房', '打扫房间'], 1),
+      dictation('en-best-3-d1', 'I have a reservation for two nights.', '我预订了两晚的房间。'),
     ],
     ['a reservation under the name… = 以某名字预订的房间', 'Is breakfast included? = 含早餐吗（固定问法）', 'check-in 入住 / check-out 退房'],
   ),
+  mk('best', 4, 'en-best-4', '文化交流 · 聊你的国家', 3, 30,
+    ['学会用英语介绍中国文化', '完成 2 处填空 + 1 句翻译'],
+    `## 场景：向外国朋友介绍中国
+
+文化交流是英语最有意义的用途之一。学会用简单英语介绍你的文化——食物、节日、习惯。`,
+    `完成文化交流对话与翻译。`,
+    [
+      dialogue('en-best-4-dlg', '对话：向外国朋友介绍春节', '场景：外国朋友问你关于春节', [
+        { who: 'A', en: 'What is the biggest ___1___ in China?', zh: '中国最大的节日是什么？', blank: { accept: ['festival', 'holiday'] } },
+        { who: 'B', en: 'Spring Festival! We also ___2___ it Chinese New Year.', zh: '春节！我们也叫它中国新年。', blank: { accept: ['call'] } },
+        { who: 'A', en: 'What do people do?', zh: '人们都做什么？' },
+        { who: 'B', en: 'We have a big family dinner and ___3___ red envelopes.', zh: '全家聚餐，还会发红包。', blank: { accept: ['give', 'exchange'] } },
+        { who: 'A', en: 'That sounds amazing! I would love to experience it.', zh: '太棒了！我很想体验一下。' },
+      ]),
+      translate('en-best-4-t1', '翻译：春节是中国最重要的节日。', 'Spring Festival is the most important festival in China.', '春节是中国最重要的节日。',
+        [{ label: '主语', text: 'Spring Festival' }, { label: '系表', text: 'is the most important festival' }],
+        [['spring festival'], ['important']]),
+      choice('en-best-4-c1', '选择：red envelope 什么意思？', 'What does "red envelope" mean?', ['信封', '红包', '邮件'], 1),
+    ],
+    ['festival = 节日（Spring Festival = 春节）', 'red envelope = 红包', 'the most important + 名词 = 最重要的…'],
+  ),
 ];
 
-/* ================= 模块六：综合实战 ================= */
+/* ================= 模块六：综合毕业挑战 ================= */
 
 export const EN_INTEGRATION: Level[] = [
-  mk(
-    'integration', 1, 'en-integration-1', '每日一句精讲', 2, 25,
+  mk('integration', 1, 'en-integration-1', '每日一句精讲', 2, 25,
     ['精学 2 句每日一句（词组拆解 + 默写）', '完成 1 句听写'],
     `## 每日一句：句子记忆法
 
@@ -476,8 +532,7 @@ export const EN_INTEGRATION: Level[] = [
     ],
     ['词组拆解是默写的脚手架：先记块再连句', 'makes 用第三人称单数（主语 practice）', '默写大小写不敏感，放心作答'],
   ),
-  mk(
-    'integration', 2, 'en-integration-2', '新闻听读 I · 精选标题', 3, 30,
+  mk('integration', 2, 'en-integration-2', '新闻听读 I · 精选标题', 3, 30,
     ['听写 2 条新闻标题', '完成 2 道大意选择'],
     `## 新闻听读：真实语料的最佳来源
 
@@ -493,8 +548,7 @@ export const EN_INTEGRATION: Level[] = [
     ],
     ['标题听写大小写与标点不影响判定', 'release = 发布；raise = 融资', '大意选择题先排除明显离谱的选项'],
   ),
-  mk(
-    'integration', 3, 'en-integration-3', '新闻听读 II · 实时资讯', 4, 40,
+  mk('integration', 3, 'en-integration-3', '新闻听读 II · 实时资讯', 4, 40,
     ['抓取当前实时热榜标题', '听写一条真实新闻标题（判题端回源校验）'],
     `## 实时资讯：和真实世界一起学英语
 
@@ -515,8 +569,7 @@ export const EN_INTEGRATION: Level[] = [
     ],
     ['实时新闻听写需词重叠率 ≥ 60%，抓住实词（名词/动词）', '热榜轮换后原标题可能失效，尽快提交', '离线时该项按自评通过，不会卡关'],
   ),
-  mk(
-    'integration', 4, 'en-integration-4', '毕业综合测验', 4, 50,
+  mk('integration', 4, 'en-integration-4', '毕业综合测验', 4, 50,
     ['综合运用全部技能通过毕业测验', '拼写/翻译/选择/听写四类混合'],
     `## 毕业测验：一门外语的起点
 
