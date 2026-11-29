@@ -7,6 +7,7 @@ import { dailyLevel, levelsOfChapter, totalLevels } from '@/data/languages';
 import { COURSES, LANGUAGES } from '@/data/languages/registry';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ActivityHeatmap } from '@/components/ActivityHeatmap';
+import { Avatar } from '@/components/Avatar';
 import { MODULES } from '@/data/modules';
 import { getRank } from '@/data/ranks';
 import { useProgress } from '@/store/progress';
@@ -58,8 +59,13 @@ export function Dashboard() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="relative overflow-hidden rounded-2xl border border-night-700 bg-night-900 p-5 lg:col-span-2">
           <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-quest-500/10 blur-2xl" />
-          <p className="text-sm text-slate-400">欢迎回来，</p>
-          <h1 className="text-2xl font-black text-slate-100">{nickname} 👋</h1>
+          <div className="flex items-center gap-4">
+            <Avatar name={nickname} className="h-14 w-14 shrink-0 rounded-2xl text-xl" />
+            <div>
+              <p className="text-sm text-slate-400">欢迎回来，</p>
+              <h1 className="text-2xl font-black text-slate-100">{nickname} 👋</h1>
+            </div>
+          </div>
 
           <div className="mt-4 flex items-center gap-3">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-night-800 text-2xl" style={{ boxShadow: `0 0 18px ${rank.color}44` }}>

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, Gift, RotateCcw, Settings2, TicketCheck, Trash2, Upload, User } from 'lucide-react';
-import { Avatar } from '@/components/Avatar';
+import { AVATAR_STYLES, Avatar, getAvatarStyle, setAvatarStyle } from '@/components/Avatar';
 import { ACHIEVEMENTS } from '@/data/achievements';
 import { totalLevels } from '@/data/languages';
 import { getRank } from '@/data/ranks';
@@ -24,6 +24,11 @@ export function Profile() {
   const fileRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const [nameDraft, setNameDraft] = useState(nickname);
+  const [avatarStyle, setAvatarStyleState] = useState(getAvatarStyle());
+  const pickAvatarStyle = (id: string) => {
+    setAvatarStyle(id);
+    setAvatarStyleState(id);
+  };
   const [codeDraft, setCodeDraft] = useState('');
   const [redeeming, setRedeeming] = useState(false);
   const [redeemed, setRedeemed] = useState(getRedemptions());
@@ -87,7 +92,7 @@ export function Profile() {
       {/* 名片 */}
       <div className="rounded-2xl border border-night-700 bg-night-900 p-5">
         <div className="flex items-center gap-4">
-          <Avatar name={nickname} className="h-16 w-16 shrink-0 rounded-2xl text-2xl" />
+          <Avatar name={nickname} className="h-16 w-16 shrink-0 rounded-2xl text-2xl" styleId={avatarStyle} />
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <User size={14} className="text-slate-500" />
@@ -103,6 +108,23 @@ export function Profile() {
               {rank.icon} {rank.name} · ⚡ {xp} XP
             </div>
           </div>
+        </div>
+        {/* 头像风格选择：迷你预览即点即换 */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-night-700 pt-3">
+          <span className="text-[11px] font-semibold text-slate-500">头像风格</span>
+          {AVATAR_STYLES.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => pickAvatarStyle(s.id)}
+              title={s.name}
+              aria-label={`头像风格：${s.name}`}
+              className={`rounded-xl p-0.5 transition-all ${
+                avatarStyle === s.id ? 'bg-quest-500/40 ring-2 ring-quest-400' : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              <Avatar name={nickname} styleId={s.id} className="h-9 w-9 rounded-lg" />
+            </button>
+          ))}
         </div>
       </div>
 
