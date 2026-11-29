@@ -560,6 +560,515 @@ renderer.setAnimationLoop(() => {
       false,
     ),
   },
+  {
+    id: 'material-lab',
+    name: '材质实验室',
+    desc: '透明 / 自发光 / 双面渲染：三种特殊材质效果对比',
+    html: PAGE(
+      '<b>材质三特效</b>：transparent+opacity 透明 · emissive 自发光 · DoubleSide 双面<br><i>发光材质是大屏"霓虹感"的关键</i>',
+      BOOT + `
+scene.background = new THREE.Color(0x0b1020);
+camera.position.set(0, 2.4, 8);
+camera.lookAt(0, 0.6, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const dir = new THREE.DirectionalLight(0xffffff, 1.4);
+dir.position.set(4, 8, 6);
+scene.add(dir);
+const glass = new THREE.Mesh(
+  new THREE.SphereGeometry(0.9, 48, 32),
+  new THREE.MeshStandardMaterial({ color: 0x00add8, transparent: true, opacity: 0.45, roughness: 0.1 })
+);
+glass.position.set(-2.6, 0.9, 0);
+scene.add(glass);
+const neon = new THREE.Mesh(
+  new THREE.BoxGeometry(1.2, 1.2, 1.2),
+  new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x7c5cf0, emissiveIntensity: 1.6 })
+);
+neon.position.set(0, 0.6, 0);
+scene.add(neon);
+const halo = new THREE.PointLight(0x7c5cf0, 3, 5);
+halo.position.set(0, 1.4, 0);
+scene.add(halo);
+const cloth = new THREE.Mesh(
+  new THREE.PlaneGeometry(2, 2, 8, 8),
+  new THREE.MeshStandardMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, wireframe: true })
+);
+cloth.position.set(2.6, 1.2, 0);
+scene.add(cloth);
+const grid = new THREE.GridHelper(12, 24, 0x2a3854, 0x1b2740);
+grid.position.y = -0.6;
+scene.add(grid);
+renderer.setAnimationLoop(() => {
+  const t = Date.now() * 0.001;
+  glass.rotation.y += 0.006;
+  neon.rotation.y += 0.008;
+  cloth.rotation.y = Math.sin(t) * 0.6;
+  cloth.rotation.x = Math.cos(t) * 0.3;
+  halo.intensity = 2.5 + Math.sin(t * 3) * 0.8;
+  renderer.render(scene, camera);
+});`,
+      false,
+    ),
+  },
+  {
+    id: 'clock-3d',
+    name: '3D 时钟 · Group 层级',
+    desc: 'Group 嵌套组装：指针绕轴旋转，读真实系统时间',
+    html: PAGE(
+      '<b>Group 层级</b>：几何体偏移后装进 Group → 转动 Group 即绕轴旋转<br><i>时针/分针/秒针各自独立 Group，读真实时间驱动</i>',
+      BOOT + `
+scene.background = new THREE.Color(0x0b1020);
+camera.position.set(0, 1.2, 7);
+camera.lookAt(0, 1.4, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const dir = new THREE.DirectionalLight(0xffffff, 1.4);
+dir.position.set(5, 8, 6);
+scene.add(dir);
+const dial = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.1, 2.1, 0.16, 64),
+  new THREE.MeshStandardMaterial({ color: 0x18233d, roughness: 0.4 })
+);
+dial.rotation.x = Math.PI / 2;
+dial.position.set(0, 1.4, 0);
+scene.add(dial);
+const ring = new THREE.Mesh(
+  new THREE.TorusGeometry(2.1, 0.08, 16, 64),
+  new THREE.MeshStandardMaterial({ color: 0x7c5cf0, roughness: 0.3, metalness: 0.5 })
+);
+ring.position.copy(dial.position);
+scene.add(ring);
+function hand(len, w, color, z) {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(w, len, 0.04),
+    new THREE.MeshBasicMaterial({ color })
+  );
+  m.position.y = len / 2;
+  g.add(m);
+  g.position.set(0, 1.4, z);
+  scene.add(g);
+  return g;
+}
+const hourHand = hand(1.1, 0.12, 0xe9f1ff, 0.1);
+const minuteHand = hand(1.7, 0.08, 0x00add8, 0.14);
+const secondHand = hand(1.9, 0.04, 0xfb7185, 0.18);
+const grid = new THREE.GridHelper(12, 24, 0x2a3854, 0x1b2740);
+grid.position.y = -0.5;
+scene.add(grid);
+renderer.setAnimationLoop(() => {
+  const now = new Date();
+  const s = now.getSeconds() + now.getMilliseconds() / 1000;
+  const m = now.getMinutes() + s / 60;
+  const h = (now.getHours() % 12) + m / 60;
+  secondHand.rotation.z = -(s / 60) * Math.PI * 2;
+  minuteHand.rotation.z = -(m / 60) * Math.PI * 2;
+  hourHand.rotation.z = -(h / 12) * Math.PI * 2;
+  renderer.render(scene, camera);
+});`,
+      false,
+    ),
+  },
+  {
+    id: 'easing-cube',
+    name: '缓动函数对比',
+    desc: '线性插值 vs easeOutCubic：同一目标，两种手感',
+    html: PAGE(
+      '<b>缓动</b>：progress 线性 → easeOutCubic(p) = 1-(1-p)^3 变换后更自然<br><i>白方块线性匀速 · 紫方块缓动先快后慢</i>',
+      BOOT + `
+scene.background = new THREE.Color(0x0b1020);
+camera.position.set(0, 3.4, 9);
+camera.lookAt(0, 0.6, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const dir = new THREE.DirectionalLight(0xffffff, 1.4);
+dir.position.set(4, 8, 6);
+scene.add(dir);
+const linear = new THREE.Mesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshStandardMaterial({ color: 0xe9f1ff, roughness: 0.3 })
+);
+linear.position.set(-3.4, 0.5, 0);
+scene.add(linear);
+const eased = new THREE.Mesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshStandardMaterial({ color: 0x7c5cf0, roughness: 0.3 })
+);
+eased.position.set(-3.4, 0.5, 2.2);
+scene.add(eased);
+const target = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.9, 0.9, 0.06, 32),
+  new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.5 })
+);
+target.position.set(3.4, 0.03, 0);
+scene.add(target);
+const grid = new THREE.GridHelper(14, 28, 0x2a3854, 0x1b2740);
+scene.add(grid);
+let start = 0;
+const DUR = 2200;
+renderer.setAnimationLoop(() => {
+  const now = Date.now();
+  if (now - start > DUR + 900) start = now;
+  const p = Math.min(1, Math.max(0, (now - start) / DUR));
+  linear.position.x = -3.4 + p * 6.8;
+  const e = 1 - Math.pow(1 - p, 3);
+  eased.position.x = -3.4 + e * 6.8;
+  renderer.render(scene, camera);
+});`,
+      false,
+    ),
+  },
+  {
+    id: 'scatter-3d',
+    name: '3D 散点图 · 聚类',
+    desc: '三组聚类数据 → 球面点云：三维空间里的数据分布',
+    html: PAGE(
+      '<b>3D 散点图</b>：每个数据点 = 一个球体，xyz 三维特征决定位置<br><i>聚类 = 围绕中心的随机偏移 —— 一眼看出数据分组</i>',
+      BOOT + `
+scene.background = new THREE.Color(0x0b1020);
+camera.position.set(9, 7, 11);
+camera.lookAt(0, 2.2, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const dir = new THREE.DirectionalLight(0xffffff, 1.3);
+dir.position.set(6, 10, 6);
+scene.add(dir);
+const grid = new THREE.GridHelper(16, 16, 0x2a3854, 0x1b2740);
+scene.add(grid);
+const axes = new THREE.AxesHelper(5);
+axes.position.y = 0.01;
+scene.add(axes);
+const clusters = [
+  { color: 0x7c5cf0, cx: -3, cy: 3.4, cz: -2 },
+  { color: 0x00add8, cx: 3, cy: 2.4, cz: 1.5 },
+  { color: 0xf59e0b, cx: 0, cy: 4.6, cz: 3 },
+];
+const group = new THREE.Group();
+clusters.forEach((c) => {
+  for (let i = 0; i < 40; i++) {
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 16, 12),
+      new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.3 })
+    );
+    dot.position.set(
+      c.cx + (Math.random() - 0.5) * 3.4,
+      Math.max(0.14, c.cy + (Math.random() - 0.5) * 2.4),
+      c.cz + (Math.random() - 0.5) * 3.4
+    );
+    group.add(dot);
+  }
+});
+scene.add(group);
+renderer.setAnimationLoop(() => {
+  group.rotation.y += 0.003;
+  renderer.render(scene, camera);
+});`,
+      false,
+    ),
+  },
+  {
+    id: 'line-graph-3d',
+    name: '3D 折线图 · 时序数据',
+    desc: '12 个月趋势立体折线：Line 连接 + 发光顶点标记',
+    html: PAGE(
+      '<b>3D 折线图</b>：时序数据点 → Line 连接 → 顶点发光球标记<br><i>比平面折线多一个维度：可叠加多条数据序列</i>',
+      BOOT + `
+scene.background = new THREE.Color(0x0b1020);
+camera.position.set(8, 7.5, 12);
+camera.lookAt(0, 2.6, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const grid = new THREE.GridHelper(18, 18, 0x2a3854, 0x1b2740);
+scene.add(grid);
+function buildSeries(values, color, z, yBase) {
+  const pts = [];
+  values.forEach((v, i) => {
+    pts.push(new THREE.Vector3((i - 5.5) * 1.5, yBase + v / 10, z));
+  });
+  const line = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 })
+  );
+  scene.add(line);
+  pts.forEach((p) => {
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 16, 12),
+      new THREE.MeshBasicMaterial({ color })
+    );
+    dot.position.copy(p);
+    scene.add(dot);
+  });
+}
+buildSeries([22, 35, 30, 48, 44, 60, 55, 72, 66, 81, 76, 92], 0x7c5cf0, -1.4, 0.8);
+buildSeries([12, 20, 26, 22, 34, 40, 38, 50, 47, 58, 54, 66], 0x00add8, 1.4, 0.4);
+renderer.setAnimationLoop(() => {
+  renderer.render(scene, camera);
+});`,
+      false,
+    ),
+  },
+  {
+    id: 'tunnel-glow',
+    name: '隧道粒子流',
+    desc: '环形粒子向镜头飞来：大屏最常用的科技感背景',
+    html: PAGE(
+      '<b>隧道粒子</b>：环形分布 + 相机向前 + 越界重置 = 无限穿越<br><i>叠加 additive blending 叠加发光，科技感倍增</i>',
+      BOOT + `
+scene.background = new THREE.Color(0x05070f);
+camera.position.set(0, 0, 1);
+const N = 1600;
+const pos = new Float32Array(N * 3);
+const col = new Float32Array(N * 3);
+const speeds = new Float32Array(N);
+function reset(i, init) {
+  const a = Math.random() * Math.PI * 2;
+  const r = 2.5 + Math.random() * 3.5;
+  pos[i * 3] = Math.cos(a) * r;
+  pos[i * 3 + 1] = Math.sin(a) * r;
+  pos[i * 3 + 2] = init ? -60 + Math.random() * 60 : -60;
+  speeds[i] = 0.25 + Math.random() * 0.55;
+  const c = new THREE.Color().setHSL(0.5 + Math.random() * 0.2, 0.9, 0.6);
+  col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+}
+for (let i = 0; i < N; i++) reset(i, true);
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+const tunnel = new THREE.Points(geo, new THREE.PointsMaterial({
+  size: 0.09, vertexColors: true, transparent: true, opacity: 0.85,
+  blending: THREE.AdditiveBlending, depthWrite: false
+}));
+scene.add(tunnel);
+renderer.setAnimationLoop(() => {
+  const pos2 = geo.attributes.position;
+  for (let i = 0; i < N; i++) {
+    pos2.setZ(i, pos2.getZ(i) + speeds[i]);
+    if (pos2.getZ(i) > camera.position.z + 2) reset(i, false);
+  }
+  pos2.needsUpdate = true;
+  renderer.render(scene, camera);
+});`,
+      false,
+    ),
+  },
+  {
+    id: 'camera-journey',
+    name: '相机巡航 · 自动漫游',
+    desc: '相机沿弧线路径插值 + lookAt 追踪目标：大屏自动巡航视角',
+    html: PAGE(
+      '<b>相机巡航</b>：position 沿弧线插值 + lookAt 锁定中心<br><i>大屏无人值守时的自动漫游演示，简单但效果出众</i>',
+      BOOT + `
+scene.background = new THREE.Color(0x0b1020);
+const pillars = [];
+for (let i = 0; i < 6; i++) {
+  const p = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 3 + (i % 3) * 1.4, 1.1),
+    new THREE.MeshStandardMaterial({ color: 0x1f2c4d, roughness: 0.4, metalness: 0.25 })
+  );
+  const a = (i / 6) * Math.PI * 2;
+  p.position.set(Math.cos(a) * 4.2, p.geometry.parameters.height / 2, Math.sin(a) * 4.2);
+  p.castShadow = true;
+  scene.add(p);
+  pillars.push(p);
+}
+const core = new THREE.Mesh(
+  new THREE.OctahedronGeometry(1.1),
+  new THREE.MeshStandardMaterial({ color: 0x7c5cf0, emissive: 0x7c5cf0, emissiveIntensity: 0.7, roughness: 0.2 })
+);
+core.position.y = 2.6;
+scene.add(core);
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+const dir = new THREE.DirectionalLight(0xffffff, 1.5);
+dir.position.set(6, 10, 6);
+scene.add(dir);
+const grid = new THREE.GridHelper(16, 32, 0x2a3854, 0x1b2740);
+scene.add(grid);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+dir.castShadow = true;
+renderer.setAnimationLoop(() => {
+  const t = Date.now() * 0.00022;
+  camera.position.set(Math.cos(t) * 12, 6.5 + Math.sin(t * 2) * 1.6, Math.sin(t) * 12);
+  camera.lookAt(0, 2.4, 0);
+  core.rotation.y += 0.01;
+  core.position.y = 2.6 + Math.sin(Date.now() * 0.0016) * 0.25;
+  renderer.render(scene, camera);
+});`,
+      false,
+    ),
+  },
+  {
+    id: 'city-dashboard',
+    name: '智慧城市天际线',
+    desc: '程序化建筑群 + 呼吸灯光 + 数据光柱：城市大屏的完整视觉',
+    html: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;background:#05070f;overflow:hidden;font-family:system-ui,sans-serif}
+canvas{display:block}
+.title{position:fixed;top:12px;left:50%;transform:translateX(-50%);color:#e9f1ff;font-size:15px;font-weight:800;letter-spacing:5px;z-index:2;background:rgba(13,20,38,.85);border:1px solid #2a3854;border-radius:8px;padding:6px 18px}
+.kpi{position:fixed;top:12px;left:14px;display:flex;gap:10px;z-index:2}
+.card{background:rgba(13,20,38,.85);border:1px solid #2a3854;border-radius:10px;padding:9px 14px;color:#8fe3c8}
+.card .v{font-size:20px;font-weight:800;color:#e9f1ff}
+.card .t{font-size:10px;color:#7a8db4}
+</style>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js?v=2"}}</script>
+</head>
+<body>
+<div class="title">■ 智慧城市 · 数据天际线 ■</div>
+<div class="kpi">
+  <div class="card"><div class="v" id="pop">--</div><div class="t">在线设备（千）</div></div>
+  <div class="card"><div class="v" id="energy">--</div><div class="t">能耗指数</div></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+${BOOT}
+scene.background = new THREE.Color(0x05070f);
+scene.fog = new THREE.Fog(0x05070f, 18, 46);
+camera.position.set(15, 12, 17);
+camera.lookAt(0, 2, 0);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const moon = new THREE.DirectionalLight(0x9fc4ff, 1.1);
+moon.position.set(-10, 16, -8);
+scene.add(moon);
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(60, 60),
+  new THREE.MeshStandardMaterial({ color: 0x0a0f1c, roughness: 0.95 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const grid = new THREE.GridHelper(60, 60, 0x1b2740, 0x131d33);
+grid.position.y = 0.01;
+scene.add(grid);
+const city = new THREE.Group();
+const neon = [0x7c5cf0, 0x00add8, 0x34d399, 0xf59e0b];
+for (let gx = -5; gx <= 5; gx++) {
+  for (let gz = -5; gz <= 5; gz++) {
+    if (Math.abs(gx) < 0.8 && Math.abs(gz) < 0.8) continue;
+    if (Math.random() < 0.28) continue;
+    const h = 1 + Math.random() * 7;
+    const b = new THREE.Mesh(
+      new THREE.BoxGeometry(1.3, h, 1.3),
+      new THREE.MeshStandardMaterial({ color: 0x111a2e, roughness: 0.6, metalness: 0.3 })
+    );
+    b.position.set(gx * 2.2 + (Math.random() - 0.5) * 0.5, h / 2, gz * 2.2 + (Math.random() - 0.5) * 0.5);
+    b.castShadow = true;
+    city.add(b);
+    if (Math.random() < 0.4) {
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.12, 0.5),
+        new THREE.MeshBasicMaterial({ color: neon[Math.floor(Math.random() * neon.length)] })
+      );
+      cap.position.set(b.position.x, h + 0.07, b.position.z);
+      city.add(cap);
+    }
+  }
+}
+const beam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.32, 0.5, 11, 24, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0x7c5cf0, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+);
+beam.position.y = 5.5;
+city.add(beam);
+scene.add(city);
+function refresh() {
+  document.getElementById('pop').textContent = 120 + Math.round(Math.random() * 80);
+  document.getElementById('energy').textContent = (5 + Math.random() * 4).toFixed(1);
+  beam.material.opacity = 0.22 + Math.random() * 0.22;
+}
+refresh();
+setInterval(refresh, 2400);
+renderer.setAnimationLoop(() => {
+  city.rotation.y += 0.0011;
+  beam.rotation.y += 0.006;
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>`,
+  },
+  {
+    id: 'gauge-3d',
+    name: '3D 仪表盘 · 指针联动',
+    desc: 'Torus 半环仪表 + 指针扫动 + DOM 数值联动：工业监控经典组件',
+    html: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;background:#0b1020;overflow:hidden;font-family:system-ui,sans-serif}
+canvas{display:block}
+.readout{position:fixed;left:50%;top:16px;transform:translateX(-50%);text-align:center;z-index:2;background:rgba(13,20,38,.85);border:1px solid #2a3854;border-radius:12px;padding:10px 26px}
+.readout .v{font-size:30px;font-weight:900;color:#8fe3c8}
+.readout .t{font-size:11px;color:#7a8db4}
+.hint{position:fixed;left:12px;top:10px;color:#93a4c8;font:12px/1.7 system-ui;background:rgba(13,20,38,.78);border:1px solid #2a3854;border-radius:8px;padding:6px 12px}
+</style>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js?v=2"}}</script>
+</head>
+<body>
+<div class="readout"><div class="v" id="val">--</div><div class="t">实时负载（%）</div></div>
+<div class="hint"><b>3D 仪表</b>：Torus 半环刻度 + 指针 Group 旋转 · 数值每 1.5 秒刷新，指针平滑追随</div>
+<script type="module">
+import * as THREE from 'three';
+${BOOT}
+scene.background = new THREE.Color(0x0b1020);
+camera.position.set(0, 3.6, 8);
+camera.lookAt(0, 1.6, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const dir = new THREE.DirectionalLight(0xffffff, 1.4);
+dir.position.set(5, 8, 6);
+scene.add(dir);
+const dial = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.6, 2.6, 0.18, 64),
+  new THREE.MeshStandardMaterial({ color: 0x18233d, roughness: 0.4 })
+);
+dial.position.set(0, 1.6, -0.3);
+scene.add(dial);
+const arc = new THREE.Mesh(
+  new THREE.TorusGeometry(2, 0.1, 16, 48, Math.PI),
+  new THREE.MeshStandardMaterial({ color: 0x2a3854, roughness: 0.35 })
+);
+arc.position.set(0, 1.6, 0);
+scene.add(arc);
+const ticks = [];
+for (let i = 0; i <= 10; i++) {
+  const a = Math.PI - (i / 10) * Math.PI;
+  const tk = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 0.24, 0.04),
+    new THREE.MeshBasicMaterial({ color: i <= 6 ? 0x34d399 : i <= 8 ? 0xf59e0b : 0xfb7185 })
+  );
+  tk.position.set(Math.cos(a) * 2, 1.6 + Math.sin(a) * 2, 0.12);
+  tk.rotation.z = a;
+  scene.add(tk);
+  ticks.push(tk);
+}
+const needle = new THREE.Group();
+const nm = new THREE.Mesh(
+  new THREE.BoxGeometry(0.07, 1.85, 0.05),
+  new THREE.MeshBasicMaterial({ color: 0xfb7185 })
+);
+nm.position.y = 0.925;
+needle.add(nm);
+needle.position.set(0, 1.6, 0.2);
+scene.add(needle);
+let current = 40;
+function refresh() {
+  const v = Math.round(20 + Math.random() * 78);
+  document.getElementById('val').textContent = v;
+  current = v;
+}
+refresh();
+setInterval(refresh, 1500);
+renderer.setAnimationLoop(() => {
+  const target = Math.PI - (current / 100) * Math.PI;
+  needle.rotation.z += (target - needle.rotation.z) * 0.06;
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>`,
+  },
 ];
 
 export const THREE3D_DEMO_MAP: Record<string, ThreeDemo> = Object.fromEntries(
