@@ -624,26 +624,28 @@ struct Index {
   move(dir: string) {
     if (this.over) return
     const g = this.grid
-    const next: number[] = []
+    // 统一按行列显式索引写入（next[r * 4 + c]）：
+    // 上下方向若用 push 顺序填充会写成列主序，渲染按行主序读取 → 棋盘转置、瓦片乱跳
+    const next: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     if (dir === 'left') {
       for (let r = 0; r < 4; r++) {
         const merged = this.slideLeft([g[r * 4], g[r * 4 + 1], g[r * 4 + 2], g[r * 4 + 3]])
-        for (let c = 0; c < 4; c++) next.push(merged[c])
+        for (let c = 0; c < 4; c++) next[r * 4 + c] = merged[c]
       }
     } else if (dir === 'right') {
       for (let r = 0; r < 4; r++) {
         const merged = this.slideLeft([g[r * 4 + 3], g[r * 4 + 2], g[r * 4 + 1], g[r * 4]])
-        for (let c = 0; c < 4; c++) next.push(merged[3 - c])
+        for (let c = 0; c < 4; c++) next[r * 4 + c] = merged[3 - c]
       }
     } else if (dir === 'up') {
       for (let c = 0; c < 4; c++) {
         const merged = this.slideLeft([g[c], g[4 + c], g[8 + c], g[12 + c]])
-        for (let rr = 0; rr < 4; rr++) next.push(merged[rr])
+        for (let rr = 0; rr < 4; rr++) next[rr * 4 + c] = merged[rr]
       }
     } else {
       for (let c = 0; c < 4; c++) {
         const merged = this.slideLeft([g[12 + c], g[8 + c], g[4 + c], g[c]])
-        for (let rr = 0; rr < 4; rr++) next.push(merged[3 - rr])
+        for (let rr = 0; rr < 4; rr++) next[rr * 4 + c] = merged[3 - rr]
       }
     }
     if (next.join(',') !== g.join(',')) {
