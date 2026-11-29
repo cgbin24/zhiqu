@@ -1,40 +1,45 @@
 /**
- * 英语 TTS 引擎 —— 经 /api/tts Pages Function 代理的免费音频接口 + Web Audio 播放。
+ * 英语 TTS 引擎 —— 经 /api/tts Pages Function 代理的多引擎音频 + Web Audio 播放。
  *
- * 为什么走代理（浏览器直连的两大死穴，均经生产实测确认）：
- * 1. 百度翻译 TTS 按 Referer 防盗链：Audio 元素携带站点 Referer 会被返回
- *    0 字节 HTML（MediaError code 4）；服务器端请求不带 Referer 则正常。
- * 2. 有道词典 TTS 对含 !/? 标点的句子返回 HTTP 500（单词正常）。
+ * 破音根因（生产实测确认）：百度对多词句子只提供 24kbps/16kHz 低码率 MP3，
+ * 编解码伪音产生"信号不好"式破音（单词才有 128kbps 高音质）；有道句子请求
+ * 常 500。因此代理提供按音质排序的多引擎，服务器端从 CF 边缘请求：
  *
- * 为什么用 Web Audio API 而不是 HTMLAudioElement（生产实测确认）：
- * 每句新建 Audio 元素时，输出通道「关闭→重新打开」的瞬间会产生爆音/破音
- * （"信号不好"般的 click）。AudioContext 常驻一次创建、通道始终打开，
- * BufferSource 播放解码后的 PCM，首尾 60/100ms 淡入淡出消除一切边界爆音；
- * 解码结果按文本缓存，重复朗读零延迟。
+ * 1. se      StreamElements（Amazon Polly 人声 Brian）——最自然，句内停顿保留
+ * 2. google  Google Translate TTS —— 音质良好（客户端直连被墙也无妨，走代理）
+ * 3. baidu   百度翻译 TTS —— 句子 24kbps，仅回退
+ * 4. youdao  有道词典 TTS —— 常 500，末位回退
+ * 5. 浏览器 speechSynthesis —— 最终兜底（英文语音包优先，中文双语次之）
  *
- * 降级链：百度代理(Web Audio) → 有道代理(Web Audio) → 浏览器英文语音 → 双语中文语音兜底。
+ * 首次成功的引擎会被记忆，后续优先使用（避免反复失败等待）。
+ *
+ * 播放用常驻 AudioContext（通道永不开关，消除 Audio 元素的开关爆音）+
+ * 音频清洗：去直流偏移、裁剪首尾静音、首尾淡入淡出，边界零爆音；
+ * 清洗后的 PCM 按文本缓存（上限 80 条），重复朗读零网络零解码延迟。
  *
  * 关键正确性约束：同一时刻只播一条；任何新播放先 stopAllAudio()（代际 +1 作废
- * 旧回调）再取当前代际作为本条 seq。绝不能在取 seq 之后再 bump 代际，否则成功
- * 也会被误判为失败，导致连环重试叠加播放。
- * 顺序队列（speakSequence）：行与行之间不 bump 代际；用户直接 speak() 会 bump
- * 并清除队列令牌，队列在下一行前检测到令牌失效立即终止。
+ * 旧回调）再取当前代际作为本条 seq。顺序队列行间不 bump 代际；用户直接 speak()
+ * 会 bump 并清除队列令牌，队列在下一行前检测到令牌失效立即终止。
  */
 
 export interface SpeakOptions {
-  /** 语速 0.5 ~ 1.5（默认 0.9；折算为百度 spd 1-5 参数） */
+  /** 语速 0.5 ~ 1.5（默认 0.9；折算为百度/Google 的速度参数） */
   rate?: number;
   onEnd?: () => void;
 }
 
+type TtsEngine = 'se' | 'google' | 'baidu' | 'youdao';
+const ENGINE_ORDER: TtsEngine[] = ['se', 'google', 'baidu', 'youdao'];
+/** 引擎抓取超时（ms） */
+const ENGINE_TIMEOUT: Record<TtsEngine, number> = { se: 8000, google: 7000, baidu: 8000, youdao: 6000 };
+
 /* ---------------- 全局状态 ---------------- */
 
-/** 代际计数：任何 stop 都 +1，使旧播放的回调全部失效 */
 let generation = 0;
-/** 当前活动的顺序队列令牌；用户直接 speak() 时置 null 以打断队列 */
 let activeSequence: symbol | null = null;
-/** 当前播放中的 Web Audio 源（stop 用） */
 let currentSource: AudioBufferSourceNode | null = null;
+/** 记忆首个成功的引擎，后续优先尝试 */
+let preferredEngine: TtsEngine | null = null;
 
 function stopAllAudio(): void {
   generation += 1;
@@ -48,10 +53,10 @@ function stopAllAudio(): void {
   }
 }
 
-/* ---------------- 常驻 AudioContext 与解码缓存 ---------------- */
+/* ---------------- 常驻 AudioContext、清洗与缓存 ---------------- */
 
 let audioCtx: AudioContext | null = null;
-/** key: engine|spd|text → 已解码 PCM（重复朗读零解码零网络延迟） */
+/** key: engine|spd|text → 清洗后的 PCM（重复朗读零延迟） */
 const bufferCache = new Map<string, AudioBuffer>();
 const BUFFER_CACHE_MAX = 80;
 
@@ -65,8 +70,57 @@ function getCtx(): AudioContext | null {
   }
 }
 
-/** 经 /api/tts 抓取音频并解码为 PCM；失败/超时返回 null */
-async function fetchDecoded(engine: 'baidu' | 'youdao', text: string, spd: number, timeoutMs: number): Promise<AudioBuffer | null> {
+/** 音频清洗：去直流偏移 + 裁剪首尾静音（头留 12ms / 尾留 150ms 自然衰减） */
+function cleanBuffer(buf: AudioBuffer): AudioBuffer {
+  try {
+    const ctx = getCtx();
+    if (!ctx) return buf;
+    const sr = buf.sampleRate;
+    const src = buf.getChannelData(0);
+    const threshold = 0.012;
+    // 去直流偏移（直流偏移会让起播/收尾产生咔哒声）
+    let mean = 0;
+    for (let i = 0; i < src.length; i++) mean += src[i];
+    mean /= src.length;
+    // 找语音起点（连续 10ms 高于阈值）
+    const sustain = Math.round(sr * 0.01);
+    let head = 0;
+    for (let i = 0; i < src.length - sustain; i++) {
+      if (Math.abs(src[i] - mean) > threshold) {
+        let ok = true;
+        for (let j = 1; j < sustain; j++) { if (Math.abs(src[i + j] - mean) <= threshold) { ok = false; break; } }
+        if (ok) { head = i; break; }
+      }
+    }
+    // 找语音终点
+    let tail = src.length;
+    for (let i = src.length - 1; i > sustain; i--) {
+      if (Math.abs(src[i] - mean) > threshold) { tail = i + 1; break; }
+    }
+    const padHead = Math.round(sr * 0.012);
+    const padTail = Math.round(sr * 0.15);
+    const start = Math.max(0, head - padHead);
+    const end = Math.min(src.length, tail + padTail);
+    const len = end - start;
+    if (len < sr * 0.2) return buf; // 清洗结果过短（异常音频）→ 保留原样
+    const out = ctx.createBuffer(1, len, sr);
+    const dst = out.getChannelData(0);
+    for (let i = 0; i < len; i++) dst[i] = src[start + i] - mean;
+    // 峰值过高时温和压限（防削波爆音）
+    let peak = 0;
+    for (let i = 0; i < len; i++) { const a = Math.abs(dst[i]); if (a > peak) peak = a; }
+    if (peak > 0.97) {
+      const g = 0.9 / peak;
+      for (let i = 0; i < len; i++) dst[i] *= g;
+    }
+    return out;
+  } catch {
+    return buf;
+  }
+}
+
+/** 经 /api/tts 抓取音频 → 解码 → 清洗 → 缓存；失败/超时返回 null */
+async function fetchDecoded(engine: TtsEngine, text: string, spd: number): Promise<AudioBuffer | null> {
   const key = `${engine}|${spd}|${text}`;
   const hit = bufferCache.get(key);
   if (hit) return hit;
@@ -74,22 +128,29 @@ async function fetchDecoded(engine: 'baidu' | 'youdao', text: string, spd: numbe
   const ctx = getCtx();
   if (!ctx) return null;
 
+  // 有道不支持标点（500），去掉标点保留空格
+  const urlText = engine === 'youdao'
+    ? text.replace(/[.,!?;:'"()—–]/g, ' ').replace(/\s+/g, ' ').trim()
+    : text;
+  if (!urlText) return null;
+
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), ENGINE_TIMEOUT[engine]);
   try {
-    const res = await fetch(`/api/tts?engine=${engine}&spd=${spd}&text=${encodeURIComponent(text)}`, { signal: ctrl.signal });
+    const res = await fetch(`/api/tts?engine=${engine}&spd=${spd}&text=${encodeURIComponent(urlText)}`, { signal: ctrl.signal });
     if (!res.ok) return null;
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('audio')) return null;
     const ab = await res.arrayBuffer();
-    if (ab.byteLength < 512) return null; // 代理层错误返回的是小体积 JSON
+    if (ab.byteLength < 512) return null;
     const decoded = await ctx.decodeAudioData(ab);
+    const cleaned = cleanBuffer(decoded);
     if (bufferCache.size >= BUFFER_CACHE_MAX) {
       const first = bufferCache.keys().next().value;
       if (first !== undefined) bufferCache.delete(first);
     }
-    bufferCache.set(key, decoded);
-    return decoded;
+    bufferCache.set(key, cleaned);
+    return cleaned;
   } catch {
     return null;
   } finally {
@@ -97,7 +158,7 @@ async function fetchDecoded(engine: 'baidu' | 'youdao', text: string, spd: numbe
   }
 }
 
-/** Web Audio 播放解码 PCM：首尾淡入淡出消除边界爆音 */
+/** Web Audio 播放清洗后的 PCM：首尾淡入淡出消除边界爆音 */
 function playBuffer(buffer: AudioBuffer, seq: number, onEnd?: () => void): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     const ctx = getCtx();
@@ -108,8 +169,8 @@ function playBuffer(buffer: AudioBuffer, seq: number, onEnd?: () => void): Promi
       const gain = ctx.createGain();
       const t0 = ctx.currentTime + 0.02;
       const dur = buffer.duration;
-      const fadeIn = Math.min(0.06, dur / 4);
-      const fadeOut = Math.min(0.1, dur / 4);
+      const fadeIn = Math.min(0.015, dur / 8);
+      const fadeOut = Math.min(0.05, dur / 6);
       gain.gain.setValueAtTime(0, t0);
       gain.gain.linearRampToValueAtTime(1, t0 + fadeIn);
       gain.gain.setValueAtTime(1, t0 + dur - fadeOut);
@@ -161,7 +222,6 @@ function speakBrowser(text: string, rate: number, seq: number): Promise<boolean>
     try {
       const voices = speechSynthesis.getVoices();
       if (voices.length === 0) { resolve(false); return; }
-      // 优先英文语音包；无英文包时用中文双语语音兜底（Windows 中文语音可读英文，有声胜于无声）
       const en = voices.filter((v) => v.lang.startsWith('en'));
       const qualityOrder = ['Google US English', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira', 'Samantha', 'Alex'];
       const voice = qualityOrder.map((q) => en.find((v) => v.name.includes(q))).find(Boolean)
@@ -181,29 +241,26 @@ function speakBrowser(text: string, rate: number, seq: number): Promise<boolean>
   });
 }
 
-/* ---------------- 内部：按既定代际朗读一句（多级降级） ---------------- */
+/* ---------------- 内部：按既定代际朗读一句（按音质降级） ---------------- */
 
-/** 不修改代际地播放一句；被打断（generation !== seq）或全部端点失败返回 false */
 async function speakAt(text: string, rate: number, seq: number, onEnd?: () => void): Promise<boolean> {
   const spd = Math.max(1, Math.min(5, Math.round(rate * 3.33)));
 
-  // 1) 百度翻译 TTS（代理抓取+解码 8s 超时）
-  let buffer = await fetchDecoded('baidu', text, spd, 8000);
-  if (buffer) {
-    const ok = await playBuffer(buffer, seq, onEnd);
-    if (ok) return true;
+  const order: TtsEngine[] = [...ENGINE_ORDER];
+  if (preferredEngine) {
+    const idx = order.indexOf(preferredEngine);
+    if (idx > 0) order.splice(0, 0, order.splice(idx, 1)[0]);
   }
-  if (generation !== seq) return false;
-
-  // 2) 有道词典 TTS（备用）
-  buffer = await fetchDecoded('youdao', text, spd, 6000);
-  if (buffer) {
-    const ok = await playBuffer(buffer, seq, onEnd);
-    if (ok) return true;
+  for (const engine of order) {
+    const buffer = await fetchDecoded(engine, text, spd);
+    if (buffer) {
+      const ok = await playBuffer(buffer, seq, onEnd);
+      if (ok) { preferredEngine = engine; return true; }
+    }
+    if (generation !== seq) return false;
   }
-  if (generation !== seq) return false;
 
-  // 3) 浏览器 speechSynthesis（英文语音包优先，中文双语兜底）
+  // 全部音频引擎失败 → 浏览器语音兜底
   if (await waitForVoices(1500)) {
     const browser = await speakBrowser(text, rate, seq);
     if (browser) { onEnd?.(); return true; }
@@ -213,17 +270,16 @@ async function speakAt(text: string, rate: number, seq: number, onEnd?: () => vo
 
 /* ---------------- 对外接口 ---------------- */
 
-/** 朗读英文文本 —— 百度代理首选，有道备用，浏览器系统语音兜底 */
+/** 朗读英文文本 —— Polly 人声首选，Google/百度/有道回退，浏览器兜底 */
 export async function speak(text: string, opts: SpeakOptions = {}): Promise<boolean> {
   const clean = text.trim();
-  stopAllAudio(); // 打断一切（含顺序队列）并 bump 代际
+  stopAllAudio();
   if (!clean) { opts.onEnd?.(); return false; }
   const rate = Math.max(0.5, Math.min(1.5, opts.rate ?? 0.9));
 
   const seq = generation;
   const ok = await speakAt(clean, rate, seq, opts.onEnd);
   if (!ok && generation === seq) {
-    // 仅在未被新请求打断时清理残留状态
     stopAllAudio();
   }
   return ok;
@@ -240,10 +296,10 @@ export async function speakSequence(texts: string[], opts: SpeakOptions = {}): P
   const rate = Math.max(0.5, Math.min(1.5, opts.rate ?? 0.9));
 
   for (const text of cleanTexts) {
-    if (activeSequence !== token) break; // 令牌失效 → 用户打断
+    if (activeSequence !== token) break;
     const seq = generation;
     const played = await speakAt(text, rate, seq, opts.onEnd);
-    if (!played && activeSequence === token) break; // 环境无法朗读 → 终止队列
+    if (!played && activeSequence === token) break;
     if (activeSequence !== token) break;
     await new Promise((r) => setTimeout(r, 300));
   }
