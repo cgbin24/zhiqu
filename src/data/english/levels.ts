@@ -1,7 +1,7 @@
 import type { EngItem } from './types';
 import type { Difficulty, Level, ModuleId, TestCase } from '@/types';
 import {
-  daily, choice, cloze, dictation, dialogue, match, newsCurated, newsLive, readaloud, spell, translate,
+  daily, choice, cloze, dictation, dialogue, match, newsCurated, newsLive, readaloud, spell, translate, article,
   EN_DAILY, EN_NEWS_POOL,
 } from './content';
 
@@ -271,7 +271,7 @@ export const EN_PARADIGM: Level[] = [
 
 export const EN_ADVANCED: Level[] = [
   mk('advanced', 1, 'en-advanced-1', '短文阅读 · A New Friend', 2, 25,
-    ['读懂 80 词短文', '完成 3 道理解选择题 + 3 个完形填空'],
+    ['读懂 80 词短文', '完成完形填空与理解选择', '阅读文章《Learning English Online》并作答理解题'],
     `## 阅读策略：先读题，再读文
 
 先看题目带着问题读，再通读全文抓主旨——这是所有阅读考试的第一原则。完形填空先跳过生词空，把能填的填完再回头。`,
@@ -289,17 +289,45 @@ export const EN_ADVANCED: Level[] = [
           { q: 'What did they talk about?', options: ['Favorite books', 'Weekend plans', 'Teachers'], answer: 0 },
           { q: 'How often do they eat lunch together?', options: ['Never', 'Every day', 'Once a week'], answer: 1 },
         ]),
+      article('en-advanced-1-art', '文章阅读：Learning English Online', 'Learning English Online', '在线学英语',
+        [
+          { en: 'Learning English online is easier than ever. You can watch short videos, listen to podcasts, and practice speaking with apps on your phone. You do not need to sit in a classroom to make real progress.', zh: '在线学英语比以往任何时候都容易。你可以看短视频、听播客，用手机上的应用练习口语。你不需要坐在教室里也能取得真正的进步。' },
+          { en: 'The secret is small daily habits. Ten minutes of listening on the bus, five new words before bed, one short sentence spoken in the morning — these tiny sessions add up quickly.', zh: '秘诀在于每天的小习惯。公交车上听十分钟、睡前记五个生词、早晨说一句短句——这些小块时间累积得很快。' },
+          { en: 'Most important of all, do not be afraid of mistakes. Every mistake shows you exactly where to improve. Keep going, and one day you will find yourself thinking in English.', zh: '最重要的是不要害怕犯错。每一个错误都精确地告诉你该提升哪里。坚持下去，总有一天你会发现自己在用英语思考。' },
+        ],
+        [
+          { w: 'online', zh: '在线的/网上' }, { w: 'progress', zh: '进步' }, { w: 'habit', zh: '习惯' },
+          { w: 'session', zh: '一段（学习）时间' }, { w: 'mistake', zh: '错误' },
+        ],
+        [
+          { q: 'What do small daily habits do?', options: ['They add up quickly', 'They take too much time', 'They only work offline'], answer: 0 },
+          { q: 'How should you treat mistakes?', options: ['Avoid speaking at all', 'Fear them forever', 'Use them to find where to improve'], answer: 2 },
+        ]),
       choice('en-advanced-1-c1', '主旨题：这段文字讲什么？', 'What is the passage mainly about?', ['Making a new friend', 'A school exam', 'A boring week'], 0),
     ],
     ['Last week 提示全文是过去叙述', 'be kind to others = 对他人友善', '先读三道题再读短文，效率翻倍'],
   ),
   mk('advanced', 2, 'en-advanced-2', '阅读理解 · 观点文', 3, 25,
-    ['读懂观点型短文', '完成 4 道理解选择题'],
+    ['读懂观点型短文', '阅读文章《Why Small Habits Win》', '完成全部理解选择题'],
     `## 阅读理解：抓观点句
 
 观点型文章的主旨通常在**首句**或**末句**。本篇讲"短时练习优于长时突击"——与平台的设计理念一致。`,
     `阅读短文《Practice a Little Every Day》，完成 4 道理解选择题。`,
     [
+      article('en-advanced-2-art', '文章阅读：Why Small Habits Win', 'Why Small Habits Win', '为什么小习惯能赢',
+        [
+          { en: 'Many learners start with big plans: three hours on Sunday, a whole book in a week. Two weeks later, the plan is dead. The problem is not laziness — the plan itself was too heavy.', zh: '许多学习者从宏大的计划开始：周日学三小时，一周读完一整本书。两周后计划就死了。问题不在懒惰——而是计划本身太重。' },
+          { en: 'Small habits work because they survive bad days. Reading one paragraph takes two minutes; even when you are tired, you can finish it. A habit that survives is worth more than a plan that looks perfect.', zh: '小习惯有效，因为它们能熬过糟糕的日子。读一段话只要两分钟；哪怕很累你也能完成。能坚持下去的习惯，比看起来完美的计划更有价值。' },
+          { en: 'Start smaller than you think you need to. One sentence a day beats one page a month. When the small habit feels easy, grow it slowly — that is how fluency is really built.', zh: '起点要比你以为的更小。每天一句胜过每月一页。当小习惯变得轻松时再慢慢加量——流利英语正是这样练成的。' },
+        ],
+        [
+          { w: 'laziness', zh: '懒惰' }, { w: 'survive', zh: '熬过/幸存' }, { w: 'fluency', zh: '流利' },
+        ],
+        [
+          { q: 'Why do big plans often fail?', options: ['Learners are lazy', 'The plans themselves are too heavy', 'Books are boring'], answer: 1 },
+          { q: 'What does the author say about small habits?', options: ['They die quickly', 'They survive bad days', 'They need three hours a day'], answer: 1 },
+          { q: 'What is the main idea?', options: ['Start small and keep going', 'Study three hours every day', 'Reading books is useless'], answer: 0 },
+        ]),
       choice('en-advanced-2-q1', '主旨题', 'What does the author think works best?', ['One long practice session', 'A little practice every day', 'Practicing only before exams'], 1,
         'Practice a little every day. Short sessions help your brain remember better than one long session.'),
       choice('en-advanced-2-q2', '细节题', 'What does the brain do during sleep?', ['It forgets words', 'It organizes what you learned', 'It stops working'], 1,
@@ -311,7 +339,7 @@ export const EN_ADVANCED: Level[] = [
     ['q1 的答案就是首句', 'give up = 放弃（固定短语）', '态度题看作者的用词倾向：helps / better 都是积极词'],
   ),
   mk('advanced', 3, 'en-advanced-3', '长难句翻译 I', 3, 30,
-    ['拆解 3 个长难句的句子成分', '按关键词完成英译'],
+    ['拆解 5 个长难句的句子成分', '掌握 the more…the more… 与比较结构'],
     `## 长难句拆解法：先切成分，再组句子
 
 长难句不可怕，按**主谓宾定状**切块即可：
@@ -332,11 +360,17 @@ export const EN_ADVANCED: Level[] = [
       translate('en-advanced-3-t3', '翻译：我喜欢的书在桌子上。', 'The book that I like is on the table.', '我喜欢的书在桌子上。',
         [{ label: '主语+定语从句', text: 'The book that I like' }, { label: '系表', text: 'is on the table' }],
         [['book'], ['table'], ['that']]),
+      translate('en-advanced-3-t4', '翻译：我们练习得越多，就越有自信。', 'The more we practice, the more confident we become.', '我们练习得越多，就越有自信。',
+        [{ label: 'the more…the more…', text: 'The more we practice' }, { label: '主句', text: 'the more confident we become' }],
+        [['more'], ['practice'], ['confident']]),
+      translate('en-advanced-3-t5', '翻译：读一本英文书比看一部电影更有帮助。', 'Reading an English book is more helpful than watching a movie.', '读一本英文书比看一部电影更有帮助。',
+        [{ label: '动名词主语', text: 'Reading an English book' }, { label: '比较结构', text: 'is more helpful than watching a movie' }],
+        [['reading'], ['book'], ['helpful', 'useful']]),
     ],
     ['动名词（doing）可以当主语：Learning is fun', 'that I like 是定语从句，修饰 the book', '关键词命中即可，语序可自由调整'],
   ),
   mk('advanced', 4, 'en-advanced-4', '长难句翻译 II', 4, 30,
-    ['拆解含从句与被动语态的长难句', '完成 3 句高难度翻译'],
+    ['拆解含从句与被动语态的长难句', '完成 5 句高难度翻译'],
     `## 进阶拆解：被动语态与复杂从句
 
 - 被动语态：be + 过去分词（The app **was built** by students.）
@@ -352,6 +386,12 @@ export const EN_ADVANCED: Level[] = [
       translate('en-advanced-4-t3', '翻译：老师鼓励我们的方式让我难忘。', 'The way the teacher encouraged us is unforgettable.', '老师鼓励我们的方式让我难忘。',
         [{ label: '主语+定语从句', text: 'The way the teacher encouraged us' }, { label: '系表', text: 'is unforgettable' }],
         [['teacher'], ['encouraged'], ['unforgettable']]),
+      translate('en-advanced-4-t4', '翻译：这个由志愿者开发的网站每月帮助成千上万的学习者。', 'This website, which was developed by volunteers, helps thousands of learners every month.', '这个由志愿者开发的网站每月帮助成千上万的学习者。',
+        [{ label: '主语+插入定语从句', text: 'This website, which was developed by volunteers' }, { label: '谓宾', text: 'helps thousands of learners every month' }],
+        [['volunteers'], ['thousands'], ['helps', 'help']]),
+      translate('en-advanced-4-t5', '翻译：只有当你开口说的时候，语言才真正属于你。', 'A language only truly belongs to you when you start speaking it.', '只有当你开口说的时候，语言才真正属于你。',
+        [{ label: '主句', text: 'A language only truly belongs to you' }, { label: 'when 时间从句', text: 'when you start speaking it' }],
+        [['only'], ['belongs'], ['speaking', 'speak']]),
     ],
     ['被动语态的标志是 be + 过去分词', 'guess … from the context = 从上下文猜', 'the way 后面省略了 that 的定语从句'],
   ),
@@ -494,7 +534,7 @@ export const EN_BEST: Level[] = [
     ['a reservation under the name… = 以某名字预订的房间', 'Is breakfast included? = 含早餐吗（固定问法）', 'check-in 入住 / check-out 退房'],
   ),
   mk('best', 4, 'en-best-4', '文化交流 · 聊你的国家', 3, 30,
-    ['学会用英语介绍中国文化', '完成 2 处填空 + 1 句翻译'],
+    ['学会用英语介绍中国文化', '阅读文章《Spring Festival》并作答理解题', '完成填空与翻译'],
     `## 场景：向外国朋友介绍中国
 
 文化交流是英语最有意义的用途之一。学会用简单英语介绍你的文化——食物、节日、习惯。`,
@@ -510,6 +550,20 @@ export const EN_BEST: Level[] = [
       translate('en-best-4-t1', '翻译：春节是中国最重要的节日。', 'Spring Festival is the most important festival in China.', '春节是中国最重要的节日。',
         [{ label: '主语', text: 'Spring Festival' }, { label: '系表', text: 'is the most important festival' }],
         [['spring festival'], ['important']]),
+      article('en-best-4-art', '文章阅读：Spring Festival', 'Spring Festival: The Biggest Holiday in China', '春节：中国最大的节日',
+        [
+          { en: 'Spring Festival is the most important holiday in China. It falls in January or February, and families travel across the country to be together. Trains, buses and planes are all crowded with people going home.', zh: '春节是中国最重要的节日。它在一月或二月，家家户户跨越全国团聚。火车、汽车和飞机上都挤满了回家的人。' },
+          { en: 'Before the festival, people clean their houses and put up red couplets on the doors. Red means good luck, so you can see red lanterns everywhere. Children receive red envelopes with money inside — their favorite part of the festival.', zh: '节前人们打扫房屋，在门上贴红对联。红色代表好运，所以到处都能看到红灯笼。孩子们会收到装着钱的红包——这是他们最喜欢春节的部分。' },
+          { en: "On New Year's Eve, the whole family makes dumplings and watches the gala on TV. At midnight, fireworks light up the sky. People say Happy New Year to everyone they meet — even strangers on the street.", zh: '除夕夜全家一起包饺子、看电视上的春节联欢晚会。午夜时分烟花点亮夜空。人们对遇到的每个人说"新年好"——甚至是街上的陌生人。' },
+        ],
+        [
+          { w: 'couplet', zh: '对联' }, { w: 'lantern', zh: '灯笼' }, { w: 'envelope', zh: '信封（red envelope 红包）' },
+          { w: 'dumpling', zh: '饺子' }, { w: 'firework', zh: '烟花' },
+        ],
+        [
+          { q: 'When is Spring Festival?', options: ['In January or February', 'In October', 'In every season'], answer: 0 },
+          { q: 'Why is red everywhere during the festival?', options: ['Because it is cheap', 'Because red means good luck', 'Because children like the color'], answer: 1 },
+        ]),
       choice('en-best-4-c1', '选择：red envelope 什么意思？', 'What does "red envelope" mean?', ['信封', '红包', '邮件'], 1),
     ],
     ['festival = 节日（Spring Festival = 春节）', 'red envelope = 红包', 'the most important + 名词 = 最重要的…'],
@@ -533,7 +587,7 @@ export const EN_INTEGRATION: Level[] = [
     ['词组拆解是默写的脚手架：先记块再连句', 'makes 用第三人称单数（主语 practice）', '默写大小写不敏感，放心作答'],
   ),
   mk('integration', 2, 'en-integration-2', '新闻听读 I · 精选标题', 3, 30,
-    ['听写 2 条新闻标题', '完成 2 道大意选择'],
+    ['听写 3 条新闻标题', '阅读英文摘要速览', '完成 3 道大意选择'],
     `## 新闻听读：真实语料的最佳来源
 
 科技新闻标题句式紧凑、词汇高频复现，是进阶阅读的最佳入口。先听 🔊，再默写标题，最后做大意选择。`,
@@ -544,6 +598,9 @@ export const EN_INTEGRATION: Level[] = [
       ]),
       newsCurated('en-integration-2-n2', '新闻听读 · 清洁能源', EN_NEWS_POOL[1], [
         { q: '这家初创公司融资金额是？', options: ['500 万美元', '5000 万美元', '5 亿美元'], answer: 1 },
+      ]),
+      newsCurated('en-integration-2-n3', '新闻速览 · 远程办公', EN_NEWS_POOL[4], [
+        { q: '工程师现在每周可以在家办公几天？', options: ['每天', '三天', '完全不用上班'], answer: 1 },
       ]),
     ],
     ['标题听写大小写与标点不影响判定', 'release = 发布；raise = 融资', '大意选择题先排除明显离谱的选项'],
@@ -565,7 +622,13 @@ export const EN_INTEGRATION: Level[] = [
       newsCurated('en-integration-3-n2', '新闻听读 · 学习研究', EN_NEWS_POOL[3], [
         { q: '研究表明什么能提升学习效果？', options: ['长时间突击', '短时练习', '不练习'], answer: 1 },
       ]),
-      newsLive('en-integration-3-n3', '实时新闻 · 听写当下热榜头条'),
+      newsCurated('en-integration-3-n3', '新闻速览 · 实时翻译应用', EN_NEWS_POOL[6], [
+        { q: '这个新应用在什么时候翻译语言？', options: ['通话中实时翻译', '第二天翻译', '手动复制后翻译'], answer: 0 },
+      ]),
+      newsCurated('en-integration-3-n4', '新闻速览 · 游戏学外语', EN_NEWS_POOL[10], [
+        { q: '什么样的玩家进步更快？', options: ['不说话的玩家', '用英语聊天的玩家', '只看攻略的玩家'], answer: 1 },
+      ]),
+      newsLive('en-integration-3-n5', '实时新闻 · 听写当下热榜头条'),
     ],
     ['实时新闻听写需词重叠率 ≥ 60%，抓住实词（名词/动词）', '热榜轮换后原标题可能失效，尽快提交', '离线时该项按自评通过，不会卡关'],
   ),
@@ -587,6 +650,12 @@ export const EN_INTEGRATION: Level[] = [
       translate('en-integration-4-t2', '翻译：进步最大的时刻是你犯错之后。', 'The biggest progress happens after you make mistakes.', '进步最大的时刻是你犯错之后。',
         [{ label: '主语', text: 'The biggest progress' }, { label: '谓语', text: 'happens' }, { label: '状语从句', text: 'after you make mistakes' }],
         [['progress'], ['mistakes']]),
+      translate('en-integration-4-t3', '翻译：学习的秘诀不在于天赋，而在于每天的坚持。', 'The secret of learning is not talent but daily practice.', '学习的秘诀不在于天赋，而在于每天的坚持。',
+        [{ label: '主语', text: 'The secret of learning' }, { label: 'not…but…', text: 'is not talent but daily practice' }],
+        [['secret'], ['talent'], ['practice']]),
+      translate('en-integration-4-t4', '翻译：每一次开口说英语，你都比昨天更进一步。', 'Every time you speak English, you move one step further than yesterday.', '每一次开口说英语，你都比昨天更进一步。',
+        [{ label: 'every time 从句', text: 'Every time you speak English' }, { label: '主句', text: 'you move one step further than yesterday' }],
+        [['every time', 'whenever'], ['speak'], ['step', 'further']]),
       choice('en-integration-4-c1', '选择：choose the correct word', 'She ___ to improve her English every day.', ['practices', 'practice', 'practicing'], 0),
       dictation('en-integration-4-d1', 'Never stop learning.', '永远不要停止学习。'),
     ],

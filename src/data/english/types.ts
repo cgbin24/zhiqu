@@ -61,7 +61,9 @@ export type EngItem =
   /** 场景对话：TTS 对话流（A 为对方 / B 为学习者），挖空填词或选择回应 */
   | { kind: 'dialogue'; id: string; title: string; sceneZh: string; lines: { who: 'A' | 'B'; en: string; zh: string; blank?: { accept: string[] } }[]; check: EngCheckSpec }
   /** 新闻听读：TTS 听写标题 + 大意选择（live = 抓取实时新闻标题，判题端回源校验） */
-  | { kind: 'news'; id: string; title: string; live?: boolean; item: { title: string; zh: string; words: { w: string; zh: string }[] }; choices: EngChoice[]; check: EngCheckSpec }
+  | { kind: 'news'; id: string; title: string; live?: boolean; item: { title: string; zh: string; snippet?: string; snippetZh?: string; words: { w: string; zh: string }[] }; choices: EngChoice[]; check: EngCheckSpec }
+  /** 文章阅读：分段朗读 + 逐段翻译 + 词汇表 + 阅读理解选择 */
+  | { kind: 'article'; id: string; title: string; item: { title: string; titleZh: string; paragraphs: { en: string; zh: string }[]; words: { w: string; zh: string }[] }; questions: EngChoice[]; check: EngCheckSpec }
   /** 每日一句：TTS + 词组拆解 + 默写 */
   | { kind: 'daily'; id: string; title: string; en: string; zh: string; phrases: { p: string; zh: string }[]; check: EngCheckSpec };
 

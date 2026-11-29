@@ -23,7 +23,7 @@ import { gradeEngItem } from '@/judge/english-sim';
 const KIND_BADGE: Record<string, string> = {
   spell: '拼写', dictation: '听写', readaloud: '带读', choice: '选择',
   match: '配对', translate: '翻译', cloze: '完形', dialogue: '对话',
-  news: '新闻', daily: '每日一句',
+  news: '新闻', article: '文章阅读', daily: '每日一句',
 };
 
 /* ---------------- 面板基础件 ---------------- */
@@ -72,6 +72,7 @@ type TranslateProps = CommonProps & { item: Extract<EngItem, { kind: 'translate'
 type ClozeProps = CommonProps & { item: Extract<EngItem, { kind: 'cloze' }> };
 type DialogueProps = CommonProps & { item: Extract<EngItem, { kind: 'dialogue' }> };
 type NewsProps = CommonProps & { item: Extract<EngItem, { kind: 'news' }> };
+type ArticleProps = CommonProps & { item: Extract<EngItem, { kind: 'article' }> };
 type DailyProps = CommonProps & { item: Extract<EngItem, { kind: 'daily' }> };
 
 /* ---------------- 逐类型渲染 ---------------- */
@@ -532,8 +533,124 @@ function DialogueItem({ item, value, onChange }: DialogueProps) {
   );
 }
 
+function ArticleItemView({ item, value, onChange }: ArticleProps) {
+  const [checked, setChecked] = useState<null | boolean>(null);
+  const [playingFull, setPlayingFull] = useState(false);
+  const speak = ttsSpeak;
+  const g = useMemo(() => gradeEngItem(item.check, value), [item, value]);
+  const answers: string[] = useMemo(() => {
+    try {
+      const parsed = JSON.parse(value || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  }, [value]);
+  const setAns = (i: number, v: string) => {
+    const next = [...answers];
+    next[i] = v;
+    onChange(JSON.stringify(next));
+  };
+
+  /** 播放全文：标题 + 逐段朗读（再点一次停止） */
+  const playFull = async () => {
+    if (playingFull) {
+      setPlayingFull(false);
+      stopSpeaking();
+      return;
+    }
+    setPlayingFull(true);
+    const texts = [item.item.title, ...item.item.paragraphs.map((p) => p.en)];
+    await speakSequence(texts);
+    setPlayingFull(false);
+  };
+
+  return (
+    <ItemShell item={item}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-night-950/60 px-3 py-2">
+        <div className="min-w-0">
+          <div className="text-base font-bold text-slate-100">📖 {item.item.title}</div>
+          <div className="mt-0.5 text-xs text-slate-400">{item.item.titleZh}</div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <SpeakButton text={item.item.title} size="sm" />
+          <button
+            onClick={() => { void playFull(); }}
+            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+              playingFull
+                ? 'border-rose-500/50 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+                : 'border-quest-500/40 bg-quest-500/10 text-quest-300 hover:bg-quest-500/20'
+            }`}
+            title={playingFull ? '停止播放' : '按顺序朗读全文'}
+          >
+            {playingFull ? <Square size={12} /> : <Volume2 size={12} />}
+            {playingFull ? '停止播放' : '播放全文'}
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-2.5">
+        {item.item.paragraphs.map((p, i) => (
+          <div key={i} className="rounded-xl bg-night-900/60 px-3 py-2.5">
+            <div className="mb-1 flex items-start gap-2">
+              <button
+                onClick={() => speak(p.en)}
+                className="-m-0.5 mt-0.5 shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:bg-quest-500/15 hover:text-quest-300"
+                title={`朗读第 ${i + 1} 段`}
+                aria-label={`朗读第 ${i + 1} 段`}
+              >
+                <Volume2 size={13} />
+              </button>
+              <div className="min-w-0">
+                <p className="text-sm leading-relaxed text-slate-200">{p.en}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">{p.zh}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {item.item.words.map((wd) => (
+          <span key={wd.w} className="rounded-lg bg-night-800 px-2 py-0.5 text-xs text-slate-300">
+            {wd.w} <span className="text-slate-500">{wd.zh}</span>
+          </span>
+        ))}
+      </div>
+
+      <div className="mt-3 mb-1 text-xs font-semibold text-slate-400">阅读理解：</div>
+      <div className="space-y-2">
+        {item.questions.map((q, i) => (
+          <div key={i} className="rounded-xl bg-night-900/60 p-3">
+            <div className="mb-2 text-sm text-slate-200">{i + 1}. {q.q}</div>
+            <div className="space-y-1.5">
+              {q.options.map((opt, oi) => (
+                <button
+                  key={oi}
+                  onClick={() => setAns(i, String(oi))}
+                  className={`block w-full rounded-lg border px-3 py-1.5 text-left text-xs transition-colors ${
+                    answers[i] === String(oi)
+                      ? 'border-quest-500/70 bg-quest-500/15 text-quest-200'
+                      : 'border-night-700 text-slate-300 hover:border-night-600'
+                  }`}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 flex items-center gap-3">
+        <CheckBtn onClick={() => setChecked(g.pass)} disabled={!value} />
+        {checked !== null && <Feedback ok={checked} note={g.note} />}
+      </div>
+    </ItemShell>
+  );
+}
+
 function NewsItemView({ item, value, onChange }: NewsProps) {
   const [checked, setChecked] = useState<null | boolean>(null);
+  const speak = ttsSpeak;
   const answers: { typed?: string; choice?: string; title?: string } = useMemo(() => {
     try {
       const parsed = JSON.parse(value || '{}');
@@ -583,6 +700,24 @@ function NewsItemView({ item, value, onChange }: NewsProps) {
               <SpeakButton text={item.item.title} size="sm" />
               <span className="text-[11px] text-slate-500">听标题朗读（可反复）</span>
             </div>
+            {item.item.snippet && (
+              <div className="mt-2 rounded-lg bg-night-800/70 px-3 py-2">
+                <div className="flex items-start gap-2">
+                  <button
+                    onClick={() => speak(item.item.snippet ?? '')}
+                    className="-m-0.5 mt-0.5 shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:bg-quest-500/15 hover:text-quest-300"
+                    title="朗读摘要"
+                    aria-label="朗读摘要"
+                  >
+                    <Volume2 size={12} />
+                  </button>
+                  <div className="min-w-0">
+                    <div className="text-xs leading-relaxed text-slate-300">{item.item.snippet}</div>
+                    {item.item.snippetZh && <div className="mt-0.5 text-[11px] text-slate-500">{item.item.snippetZh}</div>}
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -698,6 +833,7 @@ export function EnglishExercise({
       case 'cloze': return <ClozeItem item={item} value={value} onChange={onChange} />;
       case 'dialogue': return <DialogueItem item={item} value={value} onChange={onChange} />;
       case 'news': return <NewsItemView item={item} value={value} onChange={onChange} />;
+      case 'article': return <ArticleItemView item={item} value={value} onChange={onChange} />;
       case 'daily': return <DailyItemView item={item} value={value} onChange={onChange} />;
       default: return null;
     }
