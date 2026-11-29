@@ -55,7 +55,7 @@ struct Index {
     {
       id: 'calculator',
       name: '计算器',
-      desc: 'Row 网格布局 + 多状态协同：四则运算、归零、连算',
+      desc: '复刻手机计算器：占满宽度的网格、右对齐显示屏、±/%、连续运算',
       code: `@Entry
 @Component
 struct Index {
@@ -92,42 +92,57 @@ struct Index {
   }
 
   build() {
-    Column({ space: 12 }) {
+    Column({ space: 10 }) {
       Text(this.display)
-        .fontSize(32)
+        .fontSize(40)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#e2e8f0')
-      Row({ space: 8 }) {
-        Button('C').backgroundColor('#ef4444').onClick(() => this.clear())
-        Button('÷').backgroundColor('#334155').onClick(() => this.pressOp('÷'))
-        Button('×').backgroundColor('#334155').onClick(() => this.pressOp('×'))
+        .fontColor('#f1f5f9')
+        .textAlign(TextAlign.End)
+        .width('100%')
+        .padding(12)
+      Row() {
+        Button('C').width('25%').height(46).fontSize(18).fontColor('#fca5a5').backgroundColor('#334155').onClick(() => {
+          this.display = '0'
+          this.acc = 0
+          this.op = ''
+          this.fresh = true
+        })
+        Button('±').width('25%').height(46).fontSize(18).fontColor('#fca5a5').backgroundColor('#334155').onClick(() => {
+          this.display = String(-Number(this.display))
+        })
+        Button('%').width('25%').height(46).fontSize(18).fontColor('#fca5a5').backgroundColor('#334155').onClick(() => {
+          this.display = String(Number(this.display) / 100)
+          this.fresh = false
+        })
+        Button('÷').width('25%').height(46).fontSize(18).fontColor('#fbbf24').backgroundColor('#334155').onClick(() => this.pressOp('÷'))
       }
-      Row({ space: 8 }) {
-        Button('7').onClick(() => this.pressDigit('7'))
-        Button('8').onClick(() => this.pressDigit('8'))
-        Button('9').onClick(() => this.pressDigit('9'))
-        Button('-').backgroundColor('#334155').onClick(() => this.pressOp('-'))
+      Row() {
+        Button('7').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('7'))
+        Button('8').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('8'))
+        Button('9').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('9'))
+        Button('×').width('25%').height(46).fontSize(18).fontColor('#fbbf24').backgroundColor('#334155').onClick(() => this.pressOp('×'))
       }
-      Row({ space: 8 }) {
-        Button('4').onClick(() => this.pressDigit('4'))
-        Button('5').onClick(() => this.pressDigit('5'))
-        Button('6').onClick(() => this.pressDigit('6'))
-        Button('+').backgroundColor('#334155').onClick(() => this.pressOp('+'))
+      Row() {
+        Button('4').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('4'))
+        Button('5').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('5'))
+        Button('6').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('6'))
+        Button('-').width('25%').height(46).fontSize(18).fontColor('#fbbf24').backgroundColor('#334155').onClick(() => this.pressOp('-'))
       }
-      Row({ space: 8 }) {
-        Button('1').onClick(() => this.pressDigit('1'))
-        Button('2').onClick(() => this.pressDigit('2'))
-        Button('3').onClick(() => this.pressDigit('3'))
-        Button('=').backgroundColor('#22c55e').onClick(() => this.equals())
+      Row() {
+        Button('1').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('1'))
+        Button('2').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('2'))
+        Button('3').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('3'))
+        Button('+').width('25%').height(46).fontSize(18).fontColor('#fbbf24').backgroundColor('#334155').onClick(() => this.pressOp('+'))
       }
-      Row({ space: 8 }) {
-        Button('0').onClick(() => this.pressDigit('0'))
-        Button('.').onClick(() => this.pressDigit('.'))
+      Row() {
+        Button('0').width('50%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('0'))
+        Button('.').width('25%').height(46).fontSize(18).backgroundColor('#1e293b').onClick(() => this.pressDigit('.'))
+        Button('=').width('25%').height(46).fontSize(18).fontColor('#ffffff').backgroundColor('#0a59f7').onClick(() => this.equals())
       }
     }
-    .padding(16)
+    .padding(12)
     .height('100%')
-    .justifyContent(FlexAlign.Center)
+    .justifyContent(FlexAlign.End)
   }
 }`,
     },

@@ -288,7 +288,12 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
     if (n.onInput) {
       const idx = inI.v++;
       const isBool = n.type === 'Checkbox' || n.type === 'Toggle' || n.type === 'Radio';
-      const placeholder = (n.props ?? {}).placeholder;
+      const p = (n.props ?? {}) as Record<string, unknown>;
+      const placeholder = p.placeholder;
+      // TextInput 的显示值来自 text 参数（ArkTS 惯例 TextInput({ text: this.xxx })），
+      // 兼容 value 写法；此前只读 value 导致预览里输入框永远显示为空
+      const rawVal = p.text !== undefined ? p.text : p.value;
+      const inputText = (typeof rawVal === 'string' || typeof rawVal === 'number') ? String(rawVal) : text;
       if (isBool) {
         return (
           <label key={`in-${idx}`} style={{ ...st, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
@@ -297,14 +302,14 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
               onChange={(e) => interact((s) => s.input(e.target.checked, idx))}
               className="w-4 h-4 accent-[#0a59f7]"
             />
-            {text && <span style={{ fontSize: 13 }}>{text}</span>}
+            {inputText && <span style={{ fontSize: 13 }}>{inputText}</span>}
           </label>
         );
       }
       return (
         <input
           key={`in-${idx}`}
-          value={text}
+          value={inputText}
           placeholder={typeof placeholder === 'string' ? placeholder : ''}
           onChange={(e) => interact((s) => s.input(e.target.value, idx))}
           style={{
@@ -493,35 +498,40 @@ export function ArkPreview({ source, runtime, launcher = false, autoBuild = true
       )}
 
       {/* ===== 停靠面板 ===== */}
-      <div className={`rounded-xl border bg-night-900/80 transition-opacity ${floating ? 'border-night-700/50 opacity-50' : 'border-night-700'} overflow-hidden`}>
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-night-700 bg-night-850">
-          <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
-            <Smartphone size={13} className="text-[#60a5fa]" /> ArkUI 预览模拟器
-          </span>
-          <span className="hidden text-[10px] text-slate-500 sm:inline">点击/输入实时驱动状态 —— 与判题共用同一引擎</span>
-          <div className="flex-1" />
-          <button
-            onClick={openFloating}
-            className="rounded border border-[#0a59f7]/50 px-2 py-0.5 text-[10px] font-bold text-sky-300 transition-colors hover:bg-[#0a59f7]/10"
-          >
-            📱 悬浮窗
-          </button>
-          {toolButtons}
-        </div>
+      {/* 悬浮模式下停靠面板整体隐藏：悬浮窗与停靠面板是同一个模拟器的两种交互形态，
+          同时存在会造成"页面里还有一个模拟器"的异常（数据/交互双份）。
+          悬浮窗右上角 ✕ 关闭即恢复停靠。 */}
+      {!floating && (
+        <div className="rounded-xl border border-night-700 bg-night-900/80 overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-night-700 bg-night-850">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
+              <Smartphone size={13} className="text-[#60a5fa]" /> ArkUI 预览模拟器
+            </span>
+            <span className="hidden text-[10px] text-slate-500 sm:inline">点击/输入实时驱动状态 —— 与判题共用同一引擎</span>
+            <div className="flex-1" />
+            <button
+              onClick={openFloating}
+              className="rounded border border-[#0a59f7]/50 px-2 py-0.5 text-[10px] font-bold text-sky-300 transition-colors hover:bg-[#0a59f7]/10"
+            >
+              📱 悬浮窗
+            </button>
+            {toolButtons}
+          </div>
 
-        <div className="flex flex-col lg:flex-row">
-          {/* 极窄视口（<362px）下手机壳固定宽度放不下：容器内横向滚动而非撑破布局；
-              mx-auto 替代 justify-center，溢出时左侧内容仍可达 */}
-          <div className="overflow-x-auto bg-gradient-to-b from-night-950 to-night-900 p-4 lg:w-[400px] lg:shrink-0">
-            <div className="mx-auto w-fit">
-              <PhoneFrame>{screen}</PhoneFrame>
+          <div className="flex flex-col lg:flex-row">
+            {/* 极窄视口（<362px）下手机壳固定宽度放不下：容器内横向滚动而非撑破布局；
+                mx-auto 替代 justify-center，溢出时左侧内容仍可达 */}
+            <div className="overflow-x-auto bg-gradient-to-b from-night-950 to-night-900 p-4 lg:w-[400px] lg:shrink-0">
+              <div className="mx-auto w-fit">
+                <PhoneFrame>{screen}</PhoneFrame>
+              </div>
+            </div>
+            <div className="flex-1 border-t border-night-700 p-3 bg-night-900/60 lg:border-t-0 lg:border-l">
+              {sidePanel}
             </div>
           </div>
-          <div className="flex-1 border-t border-night-700 p-3 bg-night-900/60 lg:border-t-0 lg:border-l">
-            {sidePanel}
-          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
