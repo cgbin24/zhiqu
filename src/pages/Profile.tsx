@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, Gift, RotateCcw, Settings2, TicketCheck, Trash2, Upload, User } from 'lucide-react';
+import { Avatar } from '@/components/Avatar';
 import { ACHIEVEMENTS } from '@/data/achievements';
 import { totalLevels } from '@/data/languages';
 import { getRank } from '@/data/ranks';
@@ -86,9 +87,7 @@ export function Profile() {
       {/* 名片 */}
       <div className="rounded-2xl border border-night-700 bg-night-900 p-5">
         <div className="flex items-center gap-4">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-quest-500 to-fuchsia-500 text-2xl font-black text-white shadow-lg shadow-quest-500/30">
-            {nickname.slice(0, 1)}
-          </span>
+          <Avatar name={nickname} className="h-16 w-16 shrink-0 rounded-2xl text-2xl" />
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <User size={14} className="text-slate-500" />
