@@ -78,6 +78,7 @@ export async function redeemCode(input: string): Promise<{ ok: boolean; label?: 
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.ok) {
       if (data?.error === 'exhausted') return { ok: false, message: '该兑换码已被使用（仅可使用一次）' };
+      if (res.status === 429) return { ok: false, message: '尝试次数过多，请稍后再试' };
       if (res.status === 404) return { ok: false, message: '兑换码无效，请检查后重试' };
       if (data?.error === 'invalid code') return { ok: false, message: '兑换码无效，请检查后重试' };
       return { ok: false, message: '兑换服务暂不可用，请稍后重试' };
