@@ -10,7 +10,7 @@ import { json, normalizeCode, readJson, sha256Hex } from '../../_lib/core';
 const CODE_RE = /^ZQ-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 
 export async function onRequestPost({ request, env }) {
-  const auth = checkAdmin(env, request);
+  const auth = await checkAdmin(env, request);
   if (!auth.ok) return deny(auth);
   const db = env.DB;
   if (!db) return json({ ok: false, error: 'D1 binding "DB" missing' }, 500);

@@ -5,15 +5,17 @@
  * 同一设备重复兑换同一码幂等返回（不重复计数）。
  * 请求体：{ code, deviceId }；deviceId 为浏览器本地生成的设备标识。
  *
- * 限流（按来源 IP 与 IP+设备，内存滑动窗口）：码空间约 1.1 万亿，单次尝试成本是一次
- * D1 查询 —— 不限流既是在线撞库的口子，也会把 D1 免费额度刷爆。
+ * 限流（按来源 IP 与 IP+设备）：码空间约 1.1 万亿，单次尝试成本是几次 D1 查询 ——
+ * 不限流既是在线撞库的口子，也会把 D1 免费额度刷爆。计数分实例内存与 D1 两层，
+ * 保证"同一来源窗口内最多 N 次"对全站成立（见 _lib/rate-limit.js）。
  * 错误响应只给通用文案，不回显内部异常。
  */
-import { PUBLIC_CORS, clientIp, isRateLimited, json, normalizeCode, readJson, recordHit, sha256Hex } from '../_lib/core';
+import { PUBLIC_CORS, clientIp, json, normalizeCode, readJson, sha256Hex } from '../_lib/core';
+import { checkLimit, recordAttempt } from '../_lib/rate-limit';
 import { parseStoredScope } from '../_lib/admin-auth';
 
-/** 每 IP 10 分钟最多 60 次尝试（同一出口 NAT 下整班同时兑换也够用） */
-const IP_LIMIT = 60;
+/** 每 IP 10 分钟最多 120 次尝试（给同一出口 NAT 下整班同时兑换留足余量） */
+const IP_LIMIT = 120;
 /** 每 IP + 设备 10 分钟最多 10 次（正常用户兑换一两个码绰绰有余） */
 const DEVICE_LIMIT = 10;
 const WINDOW_MS = 10 * 60_000;
@@ -33,15 +35,15 @@ export async function onRequestPost({ request, env }) {
   if (!code || !deviceId) return json({ ok: false, error: 'missing code/deviceId' }, 400, PUBLIC_CORS);
 
   const ip = clientIp(request);
-  const deviceKey = `${ip}|${deviceId}`;
-  const limited =
-    isRateLimited('redeem-ip', ip, IP_LIMIT, WINDOW_MS) ||
-    isRateLimited('redeem-dev', deviceKey, DEVICE_LIMIT, WINDOW_MS);
-  if (limited) {
-    return json({ ok: false, error: 'too many attempts' }, 429, { ...PUBLIC_CORS, 'Retry-After': String(limited.retryAfterSec) });
+  const specs = [
+    { bucket: 'redeem-ip', key: ip, limit: IP_LIMIT, windowMs: WINDOW_MS },
+    { bucket: 'redeem-dev', key: `${ip}|${deviceId}`, limit: DEVICE_LIMIT, windowMs: WINDOW_MS },
+  ];
+  const verdict = await checkLimit(db, specs);
+  if (verdict.limited) {
+    return json({ ok: false, error: 'too many attempts' }, 429, { ...PUBLIC_CORS, 'Retry-After': String(verdict.retryAfterSec) });
   }
-  recordHit('redeem-ip', ip, IP_LIMIT, WINDOW_MS);
-  recordHit('redeem-dev', deviceKey, DEVICE_LIMIT, WINDOW_MS);
+  await recordAttempt(db, specs, verdict.hits);
 
   const hash = await sha256Hex(code);
   try {

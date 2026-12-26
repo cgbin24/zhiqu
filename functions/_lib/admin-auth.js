@@ -5,9 +5,12 @@
  * 未配置密钥 / 未带密钥 / 密钥错误 → 完全相同的 401 响应体，
  * 不向未登录方泄露"服务端是否已配置密钥"之类的状态。
  *
- * 防在线撞库：按来源 IP 统计校验失败次数（内存滑动窗口，见 core.js），超限返回 429。
+ * 防在线撞库：同一来源 IP 在 15 分钟窗口内最多 20 次校验失败，超限返回 429。计数分两层 ——
+ * 实例内存（挡突发、零成本）与 D1（跨实例一致：线上请求会分散到多个 Worker 实例，
+ * 纯内存计数拦不住），见 rate-limit.js。限流存储不可用时退回内存层，不影响正常登录。
  */
-import { clientIp, isRateLimited, recordHit, resetBucket, json } from './core';
+import { clientIp, json, resetBucket } from './core';
+import { checkLimit, clearHits, recordAttempt } from './rate-limit';
 
 /** 15 分钟内同一 IP 最多 20 次密钥校验失败 */
 const MAX_FAILS = 20;
@@ -21,20 +24,22 @@ function sameSecret(a, b) {
 }
 
 /**
- * @returns {{ ok: true } | { ok: false, status: 401 | 429, retryAfterSec?: number }}
+ * @returns {Promise<{ ok: true } | { ok: false, status: 401 | 429, retryAfterSec?: number }>}
  */
-export function checkAdmin(env, request) {
+export async function checkAdmin(env, request) {
   const ip = clientIp(request);
-  const limited = isRateLimited('admin-fail', ip, MAX_FAILS, FAIL_WINDOW_MS);
-  if (limited) return { ok: false, status: 429, ...limited };
+  const spec = { bucket: 'admin-fail', key: ip, limit: MAX_FAILS, windowMs: FAIL_WINDOW_MS };
+  const verdict = await checkLimit(env.DB, [spec]);
+  if (verdict.limited) return { ok: false, status: 429, retryAfterSec: verdict.retryAfterSec };
 
   const expected = typeof env.ADMIN_KEY === 'string' ? env.ADMIN_KEY : '';
   const given = request.headers.get('X-Admin-Key') || '';
   if (expected && sameSecret(given, expected)) {
     resetBucket('admin-fail', ip); // 密钥正确即管理员本人，清掉此前的失败计数
+    if (verdict.hits && verdict.hits[0].hits > 0) await clearHits(env.DB, spec);
     return { ok: true };
   }
-  recordHit('admin-fail', ip, MAX_FAILS, FAIL_WINDOW_MS);
+  await recordAttempt(env.DB, [spec], verdict.hits);
   return { ok: false, status: 401 };
 }
 

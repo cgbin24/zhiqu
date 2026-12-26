@@ -74,7 +74,7 @@ async function issue(db, scope, label, maxUses, count) {
 
 /** GET：码列表（管理核对用） */
 export async function onRequestGet({ request, env }) {
-  const auth = checkAdmin(env, request);
+  const auth = await checkAdmin(env, request);
   if (!auth.ok) return deny(auth);
   const db = env.DB;
   if (!db) return json({ ok: false, error: 'D1 binding "DB" missing' }, 500);
@@ -88,7 +88,7 @@ export async function onRequestGet({ request, env }) {
 
 /** POST：批量生成随机码（明码仅此一次返回） */
 export async function onRequestPost({ request, env }) {
-  const auth = checkAdmin(env, request);
+  const auth = await checkAdmin(env, request);
   if (!auth.ok) return deny(auth);
   const db = env.DB;
   if (!db) return json({ ok: false, error: 'D1 binding "DB" missing' }, 500);

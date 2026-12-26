@@ -97,6 +97,45 @@ curl -X POST https://zhiqu.cgbin.xyz/api/heartbeat -H "Content-Type: application
 `npx wrangler pages dev dist --d1 DB`（本地模拟 D1，无需凭据）。
 备选的「独立 Worker + Durable Object」形态保留在 `cloudflare/presence-worker/`。
 
+### 管理员控制台与兑换码（Pages Functions + D1）
+
+兑换码的签发、核对、台账在 `#/admin`（超级管理员控制台）；学习者在「我的」页输入兑换码解锁课程。
+后端是随站点同源部署的 Pages Functions（`functions/api/redeem.js`、`functions/api/admin/*`），
+数据在同一个 D1 里（`redemption_codes` / `redemption_uses` / `rate_limit_hits`，表结构见 `cloudflare/d1/schema.sql`）。
+
+**首次启用**（一次性）：
+
+1. 设置管理密钥 —— 务必用足够长的随机值（如 `openssl rand -hex 24` 的输出），撞库防护只能兜底，不能替代密钥强度：
+   `npx wrangler pages secret put ADMIN_KEY --project-name zhiqu`
+2. 新环境在 D1 执行 `cloudflare/d1/schema.sql` 建表（`sessions` 与 `rate_limit_hits` 会由函数自愈建表，兑换码两张表不会）。
+
+**安全模型**
+
+- **登录前不暴露**：控制台未验证前只渲染一个密钥验证框；密钥经 `POST /api/admin/session` 服务端校验通过后，
+  才加载并渲染管理界面（独立 chunk，未登录不下载）。全部管理接口一律服务端鉴权（`X-Admin-Key`），
+  未配置 / 错误密钥统一 401，不泄露服务端状态。
+- **本机保存**：密钥只保存在管理员本机浏览器的 localStorage；任一管理接口返回 401 立即回到未登录并清除密钥；
+  控制台空闲 30 分钟自动上锁，「退出」清除密钥。个人页的「管理」入口只对本机保存了密钥的设备显示。
+- **明码安全**：兑换码明码只在生成响应里出现一次，服务端只存 SHA-256 哈希；生成是单事务，不会产生"已入库但未返回"的孤儿码。
+- **兑换**：全局次数控制在服务端（占位 + 记录单事务，同一设备并发重复提交只占一个名额）；同设备重复兑换幂等。
+- **缓存**：`/api/` 一律绕过 Service Worker —— 缓存键只有 URL、不含请求头，缓存管理接口等于绕过鉴权；
+  管理与兑换响应全部 `Cache-Control: no-store`，管理接口不下发 CORS 头。
+- **限流**（实例内存 + D1 两层，跨 Worker 实例一致）：密钥错误 20 次 / 15 分钟 / IP 后拒绝（正确密钥也要等窗口过去）；
+  兑换 120 次 / 10 分钟 / IP、10 次 / 10 分钟 / 设备。限流存储不可用时退回内存层，不影响正常使用。
+  建议再在 Cloudflare 面板加一条 WAF 限流规则兜底（URI 路径前缀 `/api/admin`，按 IP 计数，周期与阻止时长以面板选项为准）。
+- **管理员豁免**：密钥已验证的设备上全部关卡直接开放（仅对本机生效）。
+
+**本地回归**（不碰线上数据）：
+
+```bash
+npm run build
+P=$(mktemp -d)
+npx wrangler pages dev dist --port 8788 --ip 127.0.0.1 --d1 DB --binding ADMIN_KEY=local-test-key --persist-to "$P"
+node scripts/verify-admin-api.mjs --init-db "$P" --reset   # 建表并清空本地 D1
+node scripts/verify-admin-api.mjs                           # A–F；重启 pages dev 后加参数 F2 验证限流状态跨实例一致
+```
+
+
 ## 🔧 内容验证（维护者）
 
 每关的参考答案都会被脚本真实提交到云端编译执行、逐用例比对：
@@ -105,6 +144,7 @@ curl -X POST https://zhiqu.cgbin.xyz/api/heartbeat -H "Content-Type: application
 node scripts/verify-levels.mjs go/basic        # 只验证某一章
 node scripts/verify-levels.mjs --full          # 全部 362 关 + starter 防误过检查（云端/本地/模拟器/要素检查按课程分流）
 node scripts/verify-terms.mjs                  # 术语数据完整性（关系引用/字段/唯一性）
+node scripts/verify-admin-api.mjs http://127.0.0.1:8788 local-test-key   # 管理 / 兑换接口回归（先起 wrangler pages dev，见上节）
 ```
 
 ## 🏗️ 架构

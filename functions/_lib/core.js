@@ -78,9 +78,9 @@ function activeHits(k, windowMs) {
 /**
  * 内存滑动窗口限流（每个 Worker isolate 独立；零存储、不消耗 D1）。
  *
- * Cloudflare 边缘默认不按 IP 限流，这里给"在线撞库"加一道零成本兜底：被限流的请求
- * 在触达 D1 之前就被拒绝，顺带保护 D1 免费额度不被刷爆。isolate 之间不共享计数，
- * 多 isolate 下阈值只是近似值 —— 它是纵深防御的一层，不是唯一防线。
+ * 这是限流的第一层：在触达 D1 之前挡住突发，顺带保护 D1 免费额度不被刷爆。
+ * isolate 之间不共享计数，多 isolate 下阈值只是近似值 —— 跨实例一致的计数见
+ * rate-limit.js（D1 层），两层配合使用。
  *
  * @returns null（未超限）或 { retryAfterSec }
  */

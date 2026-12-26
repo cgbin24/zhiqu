@@ -9,7 +9,7 @@ import { checkAdmin, deny } from '../../_lib/admin-auth';
 import { json } from '../../_lib/core';
 
 export async function onRequestPost({ request, env }) {
-  const auth = checkAdmin(env, request);
+  const auth = await checkAdmin(env, request);
   if (!auth.ok) return deny(auth);
   return json({ ok: true });
 }

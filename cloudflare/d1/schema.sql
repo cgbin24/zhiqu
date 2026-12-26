@@ -29,3 +29,13 @@ CREATE TABLE IF NOT EXISTS redemption_uses (
 );
 
 CREATE INDEX IF NOT EXISTS idx_redemption_uses_code_device ON redemption_uses (code_hash, device_id);
+
+-- 限流计数（functions/_lib/rate-limit.js）：管理密钥失败 / 兑换尝试按"来源 + 窗口"计数，
+-- 跨 Worker 实例一致。函数首次使用时自愈建表（CREATE IF NOT EXISTS），此处留档。
+CREATE TABLE IF NOT EXISTS rate_limit_hits (
+  k            TEXT PRIMARY KEY,       -- 规则键：bucket|key，如 admin-fail|<ip>、redeem-dev|<ip>|<deviceId>
+  hits         INTEGER NOT NULL,       -- 窗口内命中次数
+  window_start INTEGER NOT NULL        -- 窗口起点（ms）
+);
+
+CREATE INDEX IF NOT EXISTS idx_rate_limit_hits_window ON rate_limit_hits (window_start);
