@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Gift, RotateCcw, Settings2, TicketCheck, Trash2, Upload, User } from 'lucide-react';
+import { Download, Gift, RotateCcw, Settings2, ShieldCheck, TicketCheck, Trash2, Upload, User } from 'lucide-react';
 import { AVATAR_STYLES, Avatar, getAvatarStyle, setAvatarStyle } from '@/components/Avatar';
 import { ACHIEVEMENTS } from '@/data/achievements';
 import { totalLevels } from '@/data/languages';
 import { getRank } from '@/data/ranks';
+import { useAdminAuth } from '@/lib/admin-auth';
 import { clearRedemptions, getRedemptions, redeemCode } from '@/lib/redemption';
 import { emitToast } from '@/lib/toast-bus';
 import { useProgress } from '@/store/progress';
@@ -33,6 +34,9 @@ export function Profile() {
   const [redeeming, setRedeeming] = useState(false);
   const [redeemed, setRedeemed] = useState(getRedemptions());
   const { rank } = getRank(xp);
+  // 管理入口只对本机保存了管理密钥的设备显示；管理员豁免状态仅已验证时显示
+  const hasAdminKey = useAdminAuth((s) => Boolean(s.key));
+  const adminVerified = useAdminAuth((s) => s.verified);
 
   const applyCode = async () => {
     if (!codeDraft.trim() || redeeming) return;
@@ -158,7 +162,12 @@ export function Profile() {
         <h2 className="mb-1 flex items-center gap-2 font-bold text-slate-100">
           <Gift size={16} className="text-gold-300" /> 兑换码解锁
         </h2>
-        <p className="mb-4 text-xs text-slate-500">兑换码由管理员签发，一码限用一次 —— 兑换后立即解锁对应课程，进度学习不受影响。</p>
+        <p className="mb-4 text-xs text-slate-500">兑换码由管理员签发，兑换后立即解锁对应课程，进度学习不受影响。</p>
+        {adminVerified && (
+          <p className="mb-4 flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-200">
+            <ShieldCheck size={13} className="shrink-0 text-amber-300" /> 管理员豁免生效中：本机已验证管理员身份，全部关卡直接开放。
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={codeDraft}
@@ -238,13 +247,15 @@ export function Profile() {
           >
             <RotateCcw size={14} /> 重置全部
           </button>
-          <button
-            onClick={() => navigate('/admin')}
-            className="ml-auto flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium text-slate-600 transition-colors hover:text-slate-400"
-            title="超级管理员控制台"
-          >
-            <Settings2 size={13} /> 管理
-          </button>
+          {hasAdminKey && (
+            <button
+              onClick={() => navigate('/admin')}
+              className="ml-auto flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium text-slate-600 transition-colors hover:text-slate-400"
+              title="管理员控制台"
+            >
+              <Settings2 size={13} /> 管理
+            </button>
+          )}
         </div>
       </div>
 

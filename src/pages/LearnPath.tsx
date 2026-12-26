@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Lock } from 'lucide-react';
+import { Lock, ShieldCheck } from 'lucide-react';
 import { MODULES } from '@/data/modules';
 import { COURSES, getCourse, getModuleName, getModuleSubtitle } from '@/data/languages/registry';
 import { BrandLogo } from '@/components/BrandLogo';
 import { isLevelUnlocked, levelsOfChapter, testCaseSummary } from '@/data/languages';
+import { useAdminAuth } from '@/lib/admin-auth';
 import { DIFFICULTY_COLOR } from '@/game/xp';
 import { textOn } from '@/lib/color';
 import { useProgress } from '@/store/progress';
@@ -16,6 +17,7 @@ export function LearnPath() {
   const { lang = 'go' } = useParams<{ lang: string }>();
   const navigate = useNavigate();
   const levelStats = useProgress((s) => s.levelStats);
+  const adminVerified = useAdminAuth((s) => s.verified);
 
   const completedIds = useMemo(
     () => new Set(Object.keys(levelStats).filter((k) => levelStats[k].stars > 0)),
@@ -25,6 +27,13 @@ export function LearnPath() {
 
   return (
     <div>
+      {/* 管理员豁免：仅已验证管理员的本机可见 */}
+      {adminVerified && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3.5 py-2 text-xs text-amber-200">
+          <ShieldCheck size={14} className="shrink-0 text-amber-300" />
+          管理员豁免生效中：本机已验证管理员身份，全部关卡直接开放（仅对本机生效）。
+        </div>
+      )}
       {/* 课程切换 */}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {COURSES.map((c) => {

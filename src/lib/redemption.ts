@@ -7,7 +7,10 @@
  * - 同一设备重复兑换同一码幂等返回，不重复消耗次数。
  * - 兑换成功后把范围记录进本地 localStorage（isLevelUnlocked 据此放行）；
  *   记录结构稳定，未来迁移账号体系时可直接映射。
+ * - 已验证的管理员本机享有"管理员豁免"：无需兑换码即可学习全部关卡。
  */
+
+import { isAdminVerified } from '@/lib/admin-auth';
 
 export type RedemptionScope =
   | { type: 'all' }
@@ -109,8 +112,13 @@ export function clearRedemptions(): void {
   } catch { /* 忽略 */ }
 }
 
-/** 兑换记录是否覆盖指定语言/模块（同步读，供关卡解锁判定） */
+/**
+ * 关卡是否被"进度之外"的途径放行（同步读，供关卡解锁判定）：
+ * - 管理员豁免：本机管理密钥已通过服务端校验 → 全部关卡开放
+ * - 兑换码：记录范围覆盖全站 / 该课程 / 该模块
+ */
 export function isRedemptionCovering(lang: string, module: string): boolean {
+  if (isAdminVerified()) return true;
   for (const r of readAll()) {
     const s = r.scope;
     if (s.type === 'all') return true;

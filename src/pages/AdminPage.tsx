@@ -1,396 +1,165 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Eye, EyeOff, KeyRound, ListChecks, Plus, ShieldAlert, TicketCheck } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Eye, EyeOff, KeyRound, LoaderCircle, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { emitToast } from '@/lib/toast-bus';
+import { useAdminAuth } from '@/lib/admin-auth';
 
 /**
- * 超级管理员控制台（#/admin）—— 兑换码生成 / 核对 / 台账。
+ * 超级管理员控制台（#/admin）—— 入口与登录闸门
  *
- * 鉴权：X-Admin-Key（Pages Secret ADMIN_KEY），密钥仅保存在管理员本机
- * localStorage，服务端校验；未配置或密钥错误时接口一律 401。
+ * 未通过服务端校验前，页面只渲染一个中性的密钥验证框：生成 / 核对 / 台账的标题、表单、
+ * 规则说明等运营内容一律不进 DOM（不是置灰，是不渲染）。管理界面是独立的懒加载 chunk，
+ * 只有校验通过后浏览器才会去下载它。
+ *
+ * 鉴权：X-Admin-Key（Pages Secret ADMIN_KEY）由服务端校验；登录态见 lib/admin-auth.ts。
  * 明码安全：随机码仅在生成响应中返回一次，服务端只存 SHA-256 哈希。
  */
 
-const KEY_STORAGE = 'zhiqu.admin.key';
+/** 管理界面：仅登录后加载的独立 chunk */
+const AdminConsole = lazy(() =>
+  import('@/components/admin/AdminConsole').then((m) => ({ default: m.AdminConsole })),
+);
 
-interface RedemptionScope {
-  type: 'all' | 'lang' | 'module';
-  lang?: string;
-  module?: string;
-}
+/** 控制台无操作自动上锁时长 */
+const IDLE_LOCK_MS = 30 * 60_000;
 
-interface IssuedCode {
-  code: string;
-  label: string;
-  scope: RedemptionScope;
-  maxUses: number;
-}
-
-interface CodeRow {
-  id: string;
-  label: string;
-  scope: RedemptionScope;
-  max_uses: number;
-  used_count: number;
-  created_at: number;
-}
-
-interface VerifyResult {
-  ok: boolean;
-  exists?: boolean;
-  id?: string;
-  label?: string;
-  scope?: RedemptionScope;
-  maxUses?: number;
-  usedCount?: number;
-  createdAt?: number;
-  uses?: { device: string; usedAt: number }[];
-}
-
-function scopeText(scope: RedemptionScope): string {
-  if (scope.type === 'all') return '全站全部课程';
-  if (scope.type === 'lang') return `${scope.lang} 全课程`;
-  return `${scope.lang} · ${scope.module} 模块`;
-}
-
-function scopeTextZh(scope: RedemptionScope): string {
-  if (scope.type === 'all') return '全站全部课程';
-  if (scope.type === 'lang') return scope.lang === 'english' ? '英语 · 全课程' : `${scope.lang} · 全课程`;
-  const moduleName: Record<string, string> = {
-    basic: '入门生存', paradigm: '日常对话', advanced: '阅读翻译',
-    tips: '听力特训', best: '职场社交', integration: '毕业挑战',
-  };
-  return scope.lang === 'english' ? `英语 · ${moduleName[scope.module ?? ''] ?? scope.module}模块` : scopeText(scope);
-}
+const INPUT =
+  'w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2.5 font-mono text-sm text-slate-100 outline-none placeholder:font-sans placeholder:text-slate-600 focus:border-quest-500/60';
 
 export function AdminPage() {
-  const [adminKey, setAdminKey] = useState('');
-  const [keyDraft, setKeyDraft] = useState('');
+  const verified = useAdminAuth((s) => s.verified);
+  const [consoleOpen, setConsoleOpen] = useState(() => useAdminAuth.getState().verified);
+  const open = useCallback(() => setConsoleOpen(true), []);
+  const lock = useCallback(() => setConsoleOpen(false), []);
+
+  // 登录成功即打开控制台；回到未登录（任一接口 401 / 退出）即关闭
+  useEffect(() => {
+    setConsoleOpen(verified);
+  }, [verified]);
+
+  if (!verified || !consoleOpen) return <AdminGate locked={verified} onUnlock={open} />;
+
+  return (
+    <Suspense fallback={<ConsoleFallback />}>
+      <AdminConsole onLock={lock} idleLockMs={IDLE_LOCK_MS} />
+    </Suspense>
+  );
+}
+
+/**
+ * 登录闸门。locked = 身份已验证但控制台被锁（空闲超时 / 手动锁定）：一键重新验证即可解锁。
+ */
+function AdminGate({ locked, onUnlock }: { locked: boolean; onUnlock: () => void }) {
+  const key = useAdminAuth((s) => s.key);
+  const checking = useAdminAuth((s) => s.checking);
+  const error = useAdminAuth((s) => s.error);
+  const login = useAdminAuth((s) => s.login);
+  const logout = useAdminAuth((s) => s.logout);
+  const [draft, setDraft] = useState(key);
   const [showKey, setShowKey] = useState(false);
-  const [authed, setAuthed] = useState(false);
 
-  // 生成表单
-  const [scopeType, setScopeType] = useState<'all' | 'lang' | 'module'>('lang');
-  const [moduleOf, setModuleOf] = useState('advanced');
-  const [label, setLabel] = useState('阅读翻译模块解锁');
-  const [maxUses, setMaxUses] = useState(1);
-  const [count, setCount] = useState(1);
-  const [issuing, setIssuing] = useState(false);
-  const [issued, setIssued] = useState<IssuedCode[]>([]);
-
-  // 核对
-  const [verifyDraft, setVerifyDraft] = useState('');
-  const [verifyResult, setVerifyResult] = useState<VerifyResult | null>(null);
-
-  // 台账
-  const [codeRows, setCodeRows] = useState<CodeRow[]>([]);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(KEY_STORAGE) ?? '';
-      setAdminKey(saved);
-      setKeyDraft(saved);
-    } catch { /* 忽略 */ }
-  }, []);
-
-  const headers = useCallback((): HeadersInit => ({ 'Content-Type': 'application/json', 'X-Admin-Key': adminKey }), [adminKey]);
-
-  const loadCodes = useCallback(async (key: string) => {
-    try {
-      const res = await fetch('/api/admin/codes', { headers: { 'X-Admin-Key': key } });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.ok) {
-        setCodeRows(data.codes);
-        setAuthed(true);
-      } else {
-        setAuthed(false);
-      }
-    } catch {
-      setAuthed(false);
+  const submit = async () => {
+    if (checking) return;
+    if (locked) {
+      // 身份仍有效，verified 不会变化 —— 需显式打开控制台
+      if (await login(key)) onUnlock();
+      return;
     }
-  }, []);
-
-  // 密钥变更后自动尝试拉取台账（校验密钥有效性）
-  useEffect(() => {
-    if (adminKey) void loadCodes(adminKey);
-    else setAuthed(false);
-  }, [adminKey, loadCodes]);
-
-  const saveKey = () => {
-    try {
-      localStorage.setItem(KEY_STORAGE, keyDraft.trim());
-      setAdminKey(keyDraft.trim());
-      emitToast({ kind: 'info', text: keyDraft.trim() ? '管理密钥已保存到本机' : '已清除本机密钥' });
-    } catch { /* 忽略 */ }
-  };
-
-  const issueCodes = async () => {
-    if (issuing) return;
-    const scope: RedemptionScope =
-      scopeType === 'all'
-        ? { type: 'all' }
-        : scopeType === 'lang'
-          ? { type: 'lang', lang: 'english' }
-          : { type: 'module', lang: 'english', module: moduleOf };
-    setIssuing(true);
-    try {
-      const res = await fetch('/api/admin/codes', {
-        method: 'POST',
-        headers: headers(),
-        body: JSON.stringify({ scope, label, maxUses, count }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) {
-        emitToast({ kind: 'info', text: data?.error === 'unauthorized' ? '管理密钥无效' : '生成失败，请重试' });
-        if (data?.error === 'unauthorized') setAuthed(false);
-        return;
-      }
-      setIssued(data.codes);
-      emitToast({ kind: 'info', text: `已生成 ${data.codes.length} 个兑换码（明码仅此一次展示）` });
-      void loadCodes(adminKey);
-    } catch {
-      emitToast({ kind: 'info', text: '网络异常，请稍后重试' });
-    } finally {
-      setIssuing(false);
-    }
-  };
-
-  const doVerify = async () => {
-    if (!verifyDraft.trim()) return;
-    setVerifyResult(null);
-    try {
-      const res = await fetch('/api/admin/verify', {
-        method: 'POST',
-        headers: headers(),
-        body: JSON.stringify({ code: verifyDraft.trim() }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) {
-        emitToast({ kind: 'info', text: data?.error === 'unauthorized' ? '管理密钥无效' : '核对失败，请重试' });
-        return;
-      }
-      setVerifyResult(data);
-    } catch {
-      emitToast({ kind: 'info', text: '网络异常，请稍后重试' });
-    }
-  };
-
-  const copyIssued = () => {
-    const text = issued.map((c) => c.code).join('\n');
-    void navigator.clipboard.writeText(text).then(() => emitToast({ kind: 'info', text: '已复制全部兑换码' }));
+    if (!draft.trim()) return;
+    if (await login(draft)) emitToast({ kind: 'info', text: '身份验证通过' });
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5">
+    <div className="mx-auto max-w-md py-16">
+      <div className="rounded-2xl border border-night-700 bg-night-900 p-6">
         <div className="flex items-center gap-2">
-          <ShieldAlert size={18} className="text-amber-400" />
-          <h1 className="font-bold text-slate-100">超级管理员控制台</h1>
-        </div>
-        <p className="mt-1 text-xs text-slate-500">
-          兑换码的生成、核对与台账管理。明码仅在生成时展示一次，服务端只保存哈希 —— 请妥善保管管理密钥，切勿外传。
-        </p>
-      </div>
-
-      {/* 管理密钥 */}
-      <div className="rounded-2xl border border-night-700 bg-night-900 p-5">
-        <h2 className="mb-1 flex items-center gap-2 font-bold text-slate-100">
-          <KeyRound size={16} className={authed ? 'text-emerald-400' : 'text-slate-500'} />
-          管理密钥 {authed ? '· 已通过校验' : adminKey ? '· 校验失败，请检查' : '· 未配置'}
-        </h2>
-        <p className="mb-3 text-xs text-slate-500">密钥保存在本机浏览器，用于调用管理接口（X-Admin-Key）。</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <input
-              value={keyDraft}
-              onChange={(e) => setKeyDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') saveKey(); }}
-              type={showKey ? 'text' : 'password'}
-              placeholder="输入 ADMIN_KEY"
-              spellCheck={false}
-              className="w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2.5 pr-10 font-mono text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-quest-500/60"
-            />
-            <button
-              type="button"
-              onClick={() => setShowKey((v) => !v)}
-              className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-slate-500 transition-colors hover:bg-night-800 hover:text-slate-300"
-              title={showKey ? '隐藏密钥' : '查看密钥'}
-              aria-label={showKey ? '隐藏密钥' : '查看密钥'}
-            >
-              {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
-          </div>
-          <button
-            onClick={saveKey}
-            className="shrink-0 rounded-xl bg-quest-500/15 px-4 py-2.5 text-sm font-semibold text-quest-300 hover:bg-quest-500/25"
-          >
-            保存并校验
-          </button>
-        </div>
-      </div>
-
-      {/* 生成兑换码 */}
-      <div className="rounded-2xl border border-night-700 bg-night-900 p-5">
-        <h2 className="mb-1 flex items-center gap-2 font-bold text-slate-100">
-          <Plus size={16} className="text-quest-400" /> 生成兑换码
-        </h2>
-        <p className="mb-4 text-xs text-slate-500">随机生成（ZQ-XXXX-XXXX，去除易混淆字符），明码仅本次展示。</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold text-slate-400">解锁范围</span>
-            <select
-              value={scopeType}
-              onChange={(e) => setScopeType(e.target.value as 'all' | 'lang' | 'module')}
-              className="w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-quest-500/60"
-            >
-              <option value="all">全站全部课程</option>
-              <option value="lang">英语 · 全课程</option>
-              <option value="module">英语 · 指定模块</option>
-            </select>
-          </label>
-          {scopeType === 'module' && (
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-semibold text-slate-400">模块</span>
-              <select
-                value={moduleOf}
-                onChange={(e) => setModuleOf(e.target.value)}
-                className="w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-quest-500/60"
-              >
-                <option value="basic">入门生存</option>
-                <option value="paradigm">日常对话</option>
-                <option value="advanced">阅读翻译</option>
-                <option value="tips">听力特训</option>
-                <option value="best">职场社交</option>
-                <option value="integration">毕业挑战</option>
-              </select>
-            </label>
+          {locked ? (
+            <ShieldCheck size={18} className="text-emerald-400" />
+          ) : (
+            <LockKeyhole size={18} className="text-amber-400" />
           )}
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold text-slate-400">备注名称（展示给兑换者）</span>
-            <input
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              maxLength={40}
-              className="w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-quest-500/60"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold text-slate-400">每个码可兑换次数</span>
-            <input
-              type="number"
-              min={1}
-              max={9999}
-              value={maxUses}
-              onChange={(e) => setMaxUses(Math.max(1, Math.min(9999, Number(e.target.value) || 1)))}
-              className="w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-quest-500/60"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold text-slate-400">生成数量（1-50）</span>
-            <input
-              type="number"
-              min={1}
-              max={50}
-              value={count}
-              onChange={(e) => setCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
-              className="w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-quest-500/60"
-            />
-          </label>
-          <div className="flex items-end">
-            <button
-              onClick={() => { void issueCodes(); }}
-              disabled={issuing || !adminKey}
-              className="w-full rounded-xl bg-quest-500/15 px-4 py-2 text-sm font-semibold text-quest-300 transition-colors hover:bg-quest-500/25 disabled:opacity-40"
-            >
-              {issuing ? '生成中…' : '生成兑换码'}
-            </button>
-          </div>
+          <h1 className="font-bold text-slate-100">{locked ? '控制台已锁定' : '管理员验证'}</h1>
         </div>
-        {issued.length > 0 && (
-          <div className="mt-4 rounded-xl border border-gold-400/30 bg-gold-400/5 p-3">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-gold-300">⚠ 兑换码明码（仅此一次展示，请立即保存）</span>
-              <button onClick={copyIssued} className="rounded-lg border border-gold-400/40 px-2.5 py-1 text-[11px] font-semibold text-gold-300 hover:bg-gold-400/10">
-                复制全部
+
+        {locked ? (
+          <>
+            <p className="mt-2 text-xs text-slate-500">解锁需要重新验证密钥。</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button
+                onClick={() => { void submit(); }}
+                disabled={checking}
+                className="rounded-xl bg-quest-500/15 px-4 py-2.5 text-sm font-semibold text-quest-300 hover:bg-quest-500/25 disabled:opacity-40"
+              >
+                {checking ? '验证中…' : '解锁'}
+              </button>
+              <button
+                onClick={logout}
+                disabled={checking}
+                className="rounded-xl border border-night-600 px-4 py-2.5 text-sm font-semibold text-slate-400 hover:bg-night-800 hover:text-slate-200 disabled:opacity-40"
+              >
+                清除密钥并退出
               </button>
             </div>
-            <div className="space-y-1 font-mono text-sm text-slate-100">
-              {issued.map((c) => (
-                <div key={c.code}>{c.code} <span className="font-sans text-[10px] text-slate-500">· {c.label} · {scopeTextZh(c.scope)} · {c.maxUses} 次</span></div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 核对兑换码 */}
-      <div className="rounded-2xl border border-night-700 bg-night-900 p-5">
-        <h2 className="mb-1 flex items-center gap-2 font-bold text-slate-100">
-          <TicketCheck size={16} className="text-quest-400" /> 核对兑换码
-        </h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={verifyDraft}
-            onChange={(e) => setVerifyDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') void doVerify(); }}
-            placeholder="输入要核对的兑换码"
-            spellCheck={false}
-            className="min-w-0 flex-1 rounded-xl border border-night-600 bg-night-950 px-3 py-2.5 font-mono text-sm uppercase text-slate-100 outline-none placeholder:font-sans placeholder:normal-case placeholder:text-slate-600 focus:border-quest-500/60"
-          />
-          <button
-            onClick={() => { void doVerify(); }}
-            disabled={!adminKey}
-            className="shrink-0 rounded-xl bg-quest-500/15 px-4 py-2.5 text-sm font-semibold text-quest-300 hover:bg-quest-500/25 disabled:opacity-40"
-          >
-            核对
-          </button>
-        </div>
-        {verifyResult && (
-          <div className="mt-3 rounded-xl bg-night-950/60 p-3 text-xs">
-            {!verifyResult.exists ? (
-              <span className="text-slate-500">该兑换码不存在</span>
-            ) : (
-              <div className="space-y-1 text-slate-300">
-                <div>码标识 <span className="font-mono text-slate-100">{verifyResult.id}</span> · {verifyResult.label} · {scopeTextZh(verifyResult.scope ?? { type: 'all' })}</div>
-                <div>
-                  使用状态：<span className={verifyResult.usedCount! >= verifyResult.maxUses! ? 'text-rose-300' : 'text-emerald-400'}>
-                    {verifyResult.usedCount}/{verifyResult.maxUses} 次
-                  </span>
-                </div>
-                {verifyResult.uses && verifyResult.uses.length > 0 && (
-                  <div className="text-slate-500">
-                    兑换记录：{verifyResult.uses.map((u) => `${u.device}（${new Date(u.usedAt).toLocaleString()}）`).join('、')}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* 台账 */}
-      <div className="rounded-2xl border border-night-700 bg-night-900 p-5">
-        <h2 className="mb-1 flex items-center gap-2 font-bold text-slate-100">
-          <ListChecks size={16} className="text-quest-400" /> 兑换码台账
-          <span className="text-xs font-normal text-slate-500">（共 {codeRows.length} 个，明码不可找回）</span>
-        </h2>
-        {codeRows.length === 0 ? (
-          <p className="text-xs text-slate-500">暂无兑换码 —— 生成后此处显示台账。</p>
+            <GateStatus error={error} />
+          </>
         ) : (
-          <div className="space-y-1.5">
-            {codeRows.map((r) => (
-              <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-night-950/60 px-3 py-1.5 text-xs">
-                <span className="font-mono text-slate-500">{r.id}…</span>
-                <span className="text-slate-300">{r.label}</span>
-                <span className="text-slate-500">{scopeTextZh(r.scope)}</span>
-                <span className={`ml-auto font-mono ${r.used_count >= r.max_uses ? 'text-rose-300' : 'text-emerald-400'}`}>
-                  {r.used_count}/{r.max_uses}
-                </span>
-                <span className="text-[10px] text-slate-600">{new Date(r.created_at).toLocaleDateString()}</span>
+          <>
+            <p className="mt-2 text-xs text-slate-500">此区域受限，请输入管理密钥。</p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <KeyRound size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" />
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') void submit(); }}
+                  type={showKey ? 'text' : 'password'}
+                  placeholder="管理密钥"
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoFocus
+                  aria-label="管理密钥"
+                  className={`${INPUT} pl-9 pr-10`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowKey((v) => !v)}
+                  className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-slate-500 transition-colors hover:bg-night-800 hover:text-slate-300"
+                  title={showKey ? '隐藏密钥' : '查看密钥'}
+                  aria-label={showKey ? '隐藏密钥' : '查看密钥'}
+                >
+                  {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
               </div>
-            ))}
-          </div>
+              <button
+                onClick={() => { void submit(); }}
+                disabled={checking || !draft.trim()}
+                className="shrink-0 rounded-xl bg-quest-500/15 px-4 py-2.5 text-sm font-semibold text-quest-300 hover:bg-quest-500/25 disabled:opacity-40"
+              >
+                {checking ? '验证中…' : '验证'}
+              </button>
+            </div>
+            <GateStatus error={error} />
+          </>
         )}
       </div>
+    </div>
+  );
+}
+
+function GateStatus({ error }: { error: string | null }) {
+  if (!error) return null;
+  const text =
+    error === 'unauthorized'
+      ? '密钥无效'
+      : error === 'too-many'
+        ? '尝试次数过多，请稍后再试'
+        : '验证服务暂不可用，请检查网络后重试';
+  return <p className="mt-3 text-xs text-rose-300">{text}</p>;
+}
+
+function ConsoleFallback() {
+  return (
+    <div className="grid min-h-[40vh] place-items-center text-slate-500">
+      <LoaderCircle size={22} className="animate-spin text-quest-400" />
     </div>
   );
 }
