@@ -4,9 +4,12 @@ import { CodeEditor } from '@/components/CodeEditor';
 import { TerminalSim } from '@/components/TerminalSim';
 import { ArkPreview } from '@/components/ArkPreview';
 import { ThreePreview } from '@/components/ThreePreview';
+import { LAB_META, MathLab } from '@/components/MathLab';
+import { CAREER_LAB_META, CareerLab, isCareerLab } from '@/components/CareerLab';
 import { LANGUAGES, LANG_MAP } from '@/data/languages/registry';
 import { PLAYGROUND_DEMOS } from '@/data/languages/demos';
 import { TERMINAL_SCENARIOS } from '@/data/linux/playground';
+import type { LabKind } from '@/data/math/types';
 import { executeCode } from '@/judge/judge';
 import { useProgress } from '@/store/progress';
 import type { ExecResult } from '@/types';
@@ -28,6 +31,13 @@ export function Playground() {
   const [result, setResult] = useState<ExecResult | null>(null);
   const [linuxMode, setLinuxMode] = useState(false);
   const is3D = langId === '3d';
+  // 实用数学：练习场 = 10 个交互实验台（没有代码可运行）
+  const isMath = langId === 'math' || langId === 'career';
+  const isCareer = langId === 'career';
+  const labMeta: Record<string, { title: string; desc: string }> = isCareer ? CAREER_LAB_META : LAB_META;
+  const [labKind, setLabKind] = useState<LabKind>('compound');
+  // 切换课程后，原选中的实验台不属于当前课程时，回到该课程的第一个
+  const activeLab: LabKind = labKind in labMeta ? labKind : (Object.keys(labMeta) as LabKind[])[0];
   const [previewKey, setPreviewKey] = useState(0);
   const [buildToken, setBuildToken] = useState(0);
   const [scenarioId, setScenarioId] = useState(TERMINAL_SCENARIOS[0].id);
@@ -95,7 +105,7 @@ export function Playground() {
           🐧 Linux 终端
         </button>
         <div className="flex-1" />
-        {!linuxMode && (
+        {!linuxMode && !isMath && (
           <>
             <button
               onClick={() => { setCode(lang.template); setResult(null); setPreviewKey((k) => k + 1); }}
@@ -159,6 +169,30 @@ export function Playground() {
             {scenario.desc} —— 状态在会话内延续（cd 之后 pwd 试试）；↑↓ 翻历史，「清屏」只清显示不清状态。
           </p>
           <TerminalSim key={scenario.id} fsJson={scenario.fs} className="h-[68vh] min-h-[420px]" />
+        </div>
+      ) : isMath ? (
+        <div>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500">🧮 实验台</span>
+            {(Object.keys(labMeta) as LabKind[]).map((k) => (
+              <button
+                key={k}
+                onClick={() => setLabKind(k)}
+                title={labMeta[k].desc}
+                aria-pressed={k === activeLab}
+                className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition-all ${
+                  k === activeLab ? 'text-white' : 'border-night-700 text-slate-400 hover:text-slate-200'
+                }`}
+                style={k === activeLab ? { borderColor: lang.color, background: `${lang.color}22`, color: lang.color } : undefined}
+              >
+                {labMeta[k].title}
+              </button>
+            ))}
+          </div>
+          <div className="rounded-xl border border-night-700 bg-night-900 p-4">
+            <div className="mb-3 text-sm text-slate-300">{labMeta[activeLab].desc} —— 拖动滑块或勾选条目，数字和结果实时变化。数字均为教学假设。</div>
+            {isCareerLab(activeLab) ? <CareerLab key={activeLab} kind={activeLab} /> : <MathLab key={activeLab} kind={activeLab} />}
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

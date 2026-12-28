@@ -3,7 +3,7 @@
  * 无远程加载 → 无空窗、无闪烁、无网络依赖。
  */
 
-export type BrandId = 'go' | 'rust' | 'cpp' | 'linux' | 'algo' | 'agentdev' | 'collab' | 'git' | 'kb' | 'cron' | 'harmony';
+export type BrandId = 'go' | 'rust' | 'cpp' | 'linux' | 'algo' | 'agentdev' | 'collab' | 'git' | 'kb' | 'cron' | 'harmony' | 'math' | 'career';
 
 /** Go：官方青色 "GO" 字标 + 速度线 */
 export function GoLogo({ size = 32 }: { size?: number }) {
@@ -213,8 +213,55 @@ export function BrandLogo({ brand, size = 32 }: { brand: BrandId; size?: number 
 case 'git': return <GitLogo size={size} />;
 case 'kb': return <KbLogo size={size} />;
 case 'cron': return <CronLogo size={size} />;
-case 'harmony': return <HarmonyLogo size={size} />;
+    case 'harmony': return <HarmonyLogo size={size} />;
+    case 'math': return <MathLogo size={size} />;
+    case 'career': return <CareerLogo size={size} />;
   }
+}
+
+/** 求职谈判：靶心 + 命中箭头 */
+export function CareerLogo({ size = 32 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="career-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#84cc16" />
+          <stop offset="1" stopColor="#34d399" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="14" fill="#0b1a10" />
+      <circle cx="29" cy="35" r="17" fill="none" stroke="url(#career-g)" strokeWidth="4" />
+      <circle cx="29" cy="35" r="8" fill="none" stroke="url(#career-g)" strokeWidth="4" />
+      <circle cx="29" cy="35" r="2.4" fill="#ffffff" />
+      <path d="M29 35 L50 14" stroke="#ffffff" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M50 14 L41 16 M50 14 L48 23" stroke="#ffffff" strokeWidth="3.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** 实用数学：计算器机身 + 按键 */
+export function MathLogo({ size = 32 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="math-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#f43f5e" />
+          <stop offset="1" stopColor="#fb923c" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="14" fill="#4c0519" />
+      <rect x="13" y="10" width="38" height="44" rx="6" fill="url(#math-g)" />
+      <rect x="19" y="16" width="26" height="9" rx="2" fill="#fff7ed" />
+      <g fill="#4c0519">
+        <circle cx="23" cy="34" r="3" />
+        <circle cx="32" cy="34" r="3" />
+        <circle cx="41" cy="34" r="3" />
+        <circle cx="23" cy="45" r="3" />
+        <circle cx="32" cy="45" r="3" />
+        <circle cx="41" cy="45" r="3" />
+      </g>
+    </svg>
+  );
 }
 
 export function HarmonyLogo({ size = 32 }: { size?: number }) {

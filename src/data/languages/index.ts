@@ -80,6 +80,21 @@ import { EN_TIPS } from '../english/levels';
 import { EN_BEST } from '../english/levels';
 import { EN_INTEGRATION } from '../english/levels';
 import { TD_BASIC, TD_INTERACTION, TD_DASHBOARD, TD_CAPSTONE, TD_PRACTICE, TD_CROSS } from '../three3d/levels';
+import { MX_SHOP } from '../math/shop';
+import { MX_PROFIT } from '../math/profit';
+import { MX_TAX } from '../math/tax';
+import { MX_COMP } from '../math/comp';
+import { MX_UNITS } from '../math/units';
+import { MX_MONEY } from '../math/money';
+import { MX_RATES } from '../math/rates';
+import { MX_OPTIONS } from '../math/options';
+import { MX_WORK } from '../math/work';
+import { CJ_MARKET } from '../career/market';
+import { CJ_RESUME } from '../career/resume';
+import { CJ_COMPANY } from '../career/company';
+import { CJ_INTERVIEW } from '../career/interview';
+import { CJ_NEGOTIATE } from '../career/negotiate';
+import { CJ_REVERSE } from '../career/reverse';
 
 /** 章节文件注册表：新增语言/章节在这里追加一行即可 */
 const CHAPTER_FILES: Level[][] = [
@@ -99,6 +114,8 @@ const CHAPTER_FILES: Level[][] = [
   HARMONY_BASIC, HARMONY_PARADIGM, HARMONY_ADVANCED, HARMONY_TIPS, HARMONY_BEST, HARMONY_INTEGRATION,
   EN_BASIC, EN_PARADIGM, EN_ADVANCED, EN_TIPS, EN_BEST, EN_INTEGRATION,
   TD_BASIC, TD_INTERACTION, TD_DASHBOARD, TD_CAPSTONE, TD_PRACTICE, TD_CROSS,
+  MX_SHOP, MX_PROFIT, MX_TAX, MX_COMP, MX_UNITS, MX_MONEY, MX_RATES, MX_OPTIONS, MX_WORK,
+  CJ_MARKET, CJ_RESUME, CJ_COMPANY, CJ_INTERVIEW, CJ_NEGOTIATE, CJ_REVERSE,
 ];
 
 /** 全部关卡（扁平，含课程内全局顺序） */
@@ -122,8 +139,10 @@ const COURSE_ORDER: Record<CourseId, Level[]> = {
   harmony: [],
   english: [],
   '3d': [],
+  math: [],
+  career: [],
 };
-for (const course of ['go', 'rust', 'cpp', 'javascript', 'algo', 'linux', 'agentdev', 'collab', 'git', 'kb', 'cron', 'harmony', 'english', '3d'] as CourseId[]) {
+for (const course of ['go', 'rust', 'cpp', 'javascript', 'algo', 'linux', 'agentdev', 'collab', 'git', 'kb', 'cron', 'harmony', 'english', '3d', 'math', 'career'] as CourseId[]) {
   for (const m of MODULES) {
     for (const l of LEVELS) {
       if (l.lang === course && l.module === m.id) COURSE_ORDER[course].push(l);

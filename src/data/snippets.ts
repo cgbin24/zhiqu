@@ -366,4 +366,6 @@ std::swap(a, b);`,
   arkts: [],
   english: [],
   '3d': [],
+  math: [],
+  career: [],
 };

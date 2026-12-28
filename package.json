@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "verify:levels": "node scripts/verify-levels.mjs"
+    "verify:levels": "node scripts/verify-levels.mjs",
+    "verify:math": "node scripts/verify-math.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.6.0",

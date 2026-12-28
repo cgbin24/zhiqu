@@ -9,7 +9,17 @@
 /** 判题规格：normalize 后按模式校验 */
 export interface EngCheckSpec {
   /** 校验模式 */
-  mode: 'text' | 'choice' | 'keywords' | 'match' | 'multi' | 'liveNews';
+  mode: 'text' | 'choice' | 'keywords' | 'match' | 'multi' | 'liveNews' | 'numeric';
+  /** numeric（实用数学课）：标准答案数值；unit 为 % 时是百分数数值（如 29.77 表示 29.77%） */
+  value?: number;
+  /** numeric：绝对容差（缺省按答案小数位推导） */
+  tol?: number;
+  /** numeric：同样判对的其他数值（如中间过程不做四舍五入得到的结果） */
+  alt?: number[];
+  /** numeric：答案单位（'%' / 'pct' 表示百分数数值，其余为展示用的单位名，如 '元'） */
+  unit?: string;
+  /** numeric：答案保留的小数位（输入按此位数四舍五入后比对；缺省 2 位） */
+  dp?: number;
   /** 所属练习条目 id（judge 从答案集中取该条目的作答） */
   itemId?: string;
   /** text：可接受的答案集合（归一化后匹配其一） */

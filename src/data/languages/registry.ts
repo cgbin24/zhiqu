@@ -256,6 +256,32 @@ I want to practice a little every day.`,
       '</html>',
     ].join('\n'),
   },
+  {
+    id: 'math',
+    name: '实用数学',
+    tagline: '贴近生活的算账课：利润、税费、工资、房贷、单位换算',
+    color: '#f43f5e',
+    gradient: 'from-rose-500 to-orange-400',
+    monaco: 'plaintext',
+    fileName: '📝 练习',
+    executor: { provider: 'local' },
+    learnable: false,
+    // 关卡页是交互式练习面板（答案不手敲，由公式库求出）；练习场里是 10 个交互实验台
+    template: '实用数学：在闯关页作答，在自由练习场里玩实验台。',
+  },
+  {
+    id: 'career',
+    name: '求职谈判',
+    tagline: 'AI 时代的求职全流程：简历 · 择业 · 投递 · 面试 · 谈薪 · 维权',
+    color: '#a3e635',
+    gradient: 'from-lime-500 to-emerald-400',
+    monaco: 'plaintext',
+    fileName: '🎯 练习',
+    executor: { provider: 'local' },
+    learnable: false,
+    // 关卡页是情景练习面板（选择 / 判断 / 计算）；练习场里是求职用的互动工具
+    template: '求职谈判：在闯关页作答，在自由练习场里用简历体检、年总包对比等工具。',
+  },
 ];
 
 export const LANG_MAP: Record<LanguageId, LanguageDef> = Object.fromEntries(
@@ -279,7 +305,7 @@ export interface CourseDef {
   /** 关卡作答使用的执行语言集合 */
   execLangs: LanguageId[];
   /** 品牌 logo（内联 SVG 渲染） */
-  logo?: 'go' | 'rust' | 'cpp' | 'linux' | 'algo' | 'agentdev' | 'collab' | 'git' | 'kb' | 'cron' | 'harmony';
+  logo?: 'go' | 'rust' | 'cpp' | 'linux' | 'algo' | 'agentdev' | 'collab' | 'git' | 'kb' | 'cron' | 'harmony' | 'math' | 'career';
   /** 课程级模块名覆盖（如 Linux 课的"文件与目录"） */
   moduleNames?: Partial<Record<string, string>>;
   /** 课程级模块副标题覆盖 */
@@ -551,6 +577,62 @@ export const THREE3D_TRACK: CourseDef = {
   },
 };
 
+/** 实用数学课：生活中的算账 —— 买卖、利润、税费、单位换算、钱的时间价值、工作里的数据 */
+export const MATH_TRACK: CourseDef = {
+  id: 'math',
+  name: '实用数学',
+  tagline: '贴近生活的算账课 —— 利润、税费、工资与离职补偿、房贷利率、期权，一道题一个真实场景',
+  icon: '🧮',
+  color: '#f43f5e',
+  gradient: 'from-rose-500 to-orange-400',
+  execLangs: ['math'],
+  logo: 'math',
+  moduleNames: {
+    basic: '买卖与算账',
+    paradigm: '生意与利润',
+    advanced: '税费、工资与劳动权益',
+    tips: '单位换算与比例',
+    best: '利率、期权与钱的时间价值',
+    integration: '工作与综合实战',
+  },
+  moduleSubtitles: {
+    basic: '单价比价 · 折扣真相 · 优惠叠加 · AA 分账 · 涨价与降价',
+    paradigm: '成本利润率 · 毛利率 · 加成率 · 目标毛利定价 · 盈亏平衡',
+    advanced: '价税分离 · 个税累进 · 累计预扣 · 年终奖 · 加班费 · 五险一金 · 离职补偿 · 试用期 · 未休年假',
+    tips: '重量体积 · 长度面积速度 · 汇率 · 浓度配比 · 能耗油耗',
+    best: '单利复利 · 72 法则 · 房贷 · 分期真实年化 · 通胀与现值 · 存款利息 · LPR · 借贷边界 · 期权盈亏 · 员工期权',
+    integration: '增长率 · 漏斗获客 · ROI 回本 · 报价周转 · 数据直觉 · 奶茶店毕业账',
+  },
+};
+
+/** 求职谈判课：AI 时代的求职全流程 —— 看清局面、写简历、筛公司、面试、谈薪、反问核查与维权 */
+export const CAREER_TRACK: CourseDef = {
+  id: 'career',
+  name: '求职谈判',
+  tagline: '面向技术岗位的求职全流程实战 —— 简历 · 择业 · 投递 · 面试 · 谈薪 · 维权',
+  icon: '🎯',
+  color: '#a3e635',
+  gradient: 'from-lime-500 to-emerald-400',
+  execLangs: ['career'],
+  logo: 'career',
+  moduleNames: {
+    basic: '看清局面与择业',
+    paradigm: '简历：把履历写成证据',
+    advanced: '筛选公司与投递',
+    tips: '面试问答与常见的"坑"',
+    best: '谈薪资与争取权益',
+    integration: '反问核查与综合演练',
+  },
+  moduleSubtitles: {
+    basic: '读数据 · AI 对岗位的影响 · 换行还是扩技能 · 用 JD 做调研 · 择业决策 · 持续应对变化',
+    paradigm: '简历的目的 · 职责改成果 · 项目经历 · 关键词匹配 · AI 辅助与红线',
+    advanced: '公司尽调 · 读懂招聘信息 · 外包与派遣 · 投递漏斗 · 招聘骗局 · 校招、实习与转正',
+    tips: '自我介绍 · 项目深挖 · 高频难题 · 压价话术 · 背调与隐私 · AI 面试 · 技术面试',
+    best: '年总包 · 市场区间与底线 · 谁先报价 · 可谈的筹码 · 书面确认 · offer 比较 · 签字之前',
+    integration: '反问清单 · 判断业务前景 · 入职避坑与维权 · 从投递到 offer 演练',
+  },
+};
+
 export const COURSES: CourseDef[] = [
   ...LEARNABLE_LANGS.map((l) => ({
     id: l.id as CourseId,
@@ -572,6 +654,8 @@ export const COURSES: CourseDef[] = [
   HONGMENG_TRACK,
   ENGLISH_TRACK,
   THREE3D_TRACK,
+  MATH_TRACK,
+  CAREER_TRACK,
 ];
 
 export const COURSE_MAP: Record<CourseId, CourseDef> = Object.fromEntries(

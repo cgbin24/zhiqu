@@ -11,6 +11,7 @@ import { isTeamRuntime, teamPreamble } from '@/judge/team-preamble';
 import { CodeEditor } from '@/components/CodeEditor';
 import { EnglishExercise } from '@/components/EnglishExercise';
 import { ThreeDExercise } from '@/components/ThreeDExercise';
+import { MathExercise } from '@/components/MathExercise';
 import { TerminalSim } from '@/components/TerminalSim';
 import { ArkPreview } from '@/components/ArkPreview';
 import { Markdown } from '@/components/Markdown';
@@ -72,10 +73,12 @@ export function LevelPlay() {
   const course = level ? COURSE_MAP[level.lang] : undefined;
   const isAlgo = Boolean(level?.algo);
   const isLinux = level?.lang === 'linux';
-  /** 英语课与 3D 课：右侧面板是交互式练习引擎（替代代码编辑器），answers 存于 code(JSON) */
+  /** 英语课、3D 课与实用数学课：右侧面板是交互式练习引擎（替代代码编辑器），answers 存于 code(JSON) */
   const isEng = level?.lang === 'english';
   const is3D = level?.lang === '3d';
-  const isExercise = isEng || is3D;
+  const isMath = level?.lang === 'math';
+  const isCareer = level?.lang === 'career';
+  const isExercise = isEng || is3D || isMath || isCareer;
   const engAnswers: Record<string, string> = useMemo(() => {
     if (!isExercise) return {};
     try {
@@ -113,7 +116,7 @@ export function LevelPlay() {
 
   useEffect(() => {
     if (!level) return;
-    const defaultLang = level.lang === 'linux' ? 'bash' : level.lang === 'collab' ? 'prompt' : level.lang === 'git' ? 'git' : level.lang === 'kb' ? 'kb' : level.lang === 'cron' ? 'cron' : level.lang === 'harmony' ? 'arkts' : 'javascript';
+    const defaultLang = level.lang === 'linux' ? 'bash' : level.lang === 'collab' ? 'prompt' : level.lang === 'git' ? 'git' : level.lang === 'kb' ? 'kb' : level.lang === 'cron' ? 'cron' : level.lang === 'harmony' ? 'arkts' : level.lang === 'math' ? 'math' : level.lang === 'career' ? 'career' : 'javascript';
     setExecLang(defaultLang);
     const initDraft = level.algo ? drafts[`${level.id}:${defaultLang}`] : drafts[level.id];
     setCode(initDraft ?? level.algo?.starters[defaultLang] ?? level.starter ?? '');
@@ -275,6 +278,12 @@ export function LevelPlay() {
     }
   };
 
+  /** 实用数学：展开某题的逐步解析 = 使用了一次提示 */
+  const revealSolution = () => {
+    recordHint();
+    emitToast({ kind: 'info', text: '查看解析会降低本关星级评价（最多 2 星）' });
+  };
+
   const resetCode = () => {
     if (confirm('确定要重置为本关起始代码吗？当前修改将丢失。')) {
       setCode(currentStarter);
@@ -385,7 +394,8 @@ export function LevelPlay() {
                     {visibleTests.map((t, i) => (
                       <div key={i} className="rounded-lg border border-night-700 bg-night-850 p-2.5">
                         <div className="mb-1.5 text-xs font-semibold text-slate-300">{t.name}</div>
-                        {level.lang !== 'collab' && level.lang !== 'git' && level.lang !== 'kb' && level.lang !== 'cron' && t.stdin && (
+                        {/* 实用数学：stdin 是判分规格（含标准答案），不展示 */}
+                        {level.lang !== 'collab' && level.lang !== 'git' && level.lang !== 'kb' && level.lang !== 'cron' && level.lang !== 'math' && level.lang !== 'career' && t.stdin && (
                           <div className="mb-1 text-[11px] text-slate-500">
                             输入：<code className="rounded bg-night-800 px-1 py-0.5 font-mono text-slate-400">{t.stdin.replace(/\n/g, '⏎')}</code>
                           </div>
@@ -578,6 +588,16 @@ export function LevelPlay() {
                   onAnswers={(o) => onCodeChange(JSON.stringify(o))}
                 />
               </div>
+            ) : isMath || isCareer ? (
+              <div className="h-full overflow-y-auto pr-1">
+                <MathExercise
+                  runtime={level.runtime ?? '{}'}
+                  answers={engAnswers}
+                  onAnswers={(o) => onCodeChange(JSON.stringify(o))}
+                  onReveal={revealSolution}
+                  tone={isCareer ? 'lime' : 'rose'}
+                />
+              </div>
             ) : (
               <CodeEditor value={code} language={execMonaco} onChange={onCodeChange} />
             )}
@@ -605,9 +625,12 @@ export function LevelPlay() {
             </details>
           )}
 
-          <div className="mt-3 rounded-xl border border-night-700 bg-night-900 p-3">
-            <RunPanel result={runResult} running={running} />
-          </div>
+          {/* 实用数学没有「运行」环节（校对在练习面板里完成），不展示运行输出 */}
+          {!(isMath || isCareer) && (
+            <div className="mt-3 rounded-xl border border-night-700 bg-night-900 p-3">
+              <RunPanel result={runResult} running={running} />
+            </div>
+          )}
         </div>
       </div>
 

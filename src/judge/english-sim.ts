@@ -1,4 +1,5 @@
 import type { EngAnswers, EngCheckSpec } from '@/data/english/types';
+import { gradeNumeric } from './math-sim.ts';
 
 /**
  * 英语课程判题引擎 —— 浏览器本地执行，零延迟。
@@ -76,10 +77,13 @@ export function gradeEngItem(spec: EngCheckSpec, answer: string): EngGradeResult
       const fails: string[] = [];
       subs.forEach((sub, i) => {
         const g = gradeEngItem(sub, answers[i] ?? '');
-        if (!g.pass) fails.push(`第 ${i + 1} 空：${g.note}`);
+        if (!g.pass) fails.push(`${sub.ref ?? `第 ${i + 1} 空`}：${g.note}`);
       });
       return { pass: fails.length === 0, note: fails.length === 0 ? '全部正确' : fails.join('；') };
     }
+    case 'numeric':
+      // 实用数学课：数值容差判分
+      return gradeNumeric(spec, answer);
     default:
       return { pass: false, note: '未知校验模式' };
   }
@@ -119,8 +123,8 @@ interface RuntimeItem {
   check?: EngCheckSpec;
 }
 
-/** 自查报告：逐条目对照检查规格给出 ✓/✗ 与参考答案 */
-export function englishCheckReport(answersJson: string, runtime: string): string {
+/** 自查报告：逐条目对照检查规格给出 ✓/✗ 与参考答案（label 为课程名，用于报告标题） */
+export function englishCheckReport(answersJson: string, runtime: string, label = '英语练习'): string {
   let items: RuntimeItem[] = [];
   try {
     const cfg = JSON.parse(runtime || '{}');
@@ -132,18 +136,20 @@ export function englishCheckReport(answersJson: string, runtime: string): string
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) answers = parsed as EngAnswers;
   } catch { /* 自由文本模式 */ }
 
-  if (items.length === 0) return englishFreeReport(answersJson);
+  // 只统计带判分规格的条目（实验台等交互条目不计入"通过 x/y"）
+  const scored = items.filter((it) => it.check);
+  if (scored.length === 0) return englishFreeReport(answersJson);
 
-  const lines: string[] = [`英语练习自查（${items.length} 项）：`];
+  const lines: string[] = [`${label}自查（${scored.length} 项）：`];
   let pass = 0;
-  for (const item of items) {
+  for (const item of scored) {
     const spec = item.check;
     if (!spec) continue;
     const g = gradeEngItem(spec, answerOf(answers, item.id));
     if (g.pass) pass++;
     lines.push(`${g.pass ? '✓' : '✗'} [${item.kind}] ${item.title} —— ${g.note}`);
   }
-  lines.push(`通过 ${pass}/${items.length} —— 点「提交评测」计入关卡成绩`);
+  lines.push(`通过 ${pass}/${scored.length} —— 点「提交评测」计入关卡成绩`);
   return lines.join('\n');
 }
 
